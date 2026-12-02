@@ -48,10 +48,20 @@ def load_icon(path):
     return cell
 
 
+def icon_path(data_dir, name):
+    # The images of data/ are ready textures (tools/make_textures.py): the
+    # editable BMP files are in tools/textures/
+    import os
+    bmp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "textures", name + ".bmp")
+    if os.path.exists(bmp):
+        return bmp
+    return f"{data_dir}/{name}.bin"
+
+
 def export(data_dir, png_path):
     atlas = Image.new("RGBA", (ATLAS_W, ATLAS_H), (0, 0, 0, 0))
     for i, name in enumerate(GUNS):
-        cell = load_icon(f"{data_dir}/{name}.bin")
+        cell = load_icon(icon_path(data_dir, name))
         atlas.paste(cell, ((i % COLS) * CELL, (i // COLS) * CELL))
     # Hard alpha (the game has no semi transparency)
     alpha = atlas.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
