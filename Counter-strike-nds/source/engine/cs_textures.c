@@ -8,15 +8,21 @@
 
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "cs_compat.h"
 
-#define CS_MAX_TEXTURE_SIZES 64
+// Real size (before the padding to a power of 2) of the loaded textures. An
+// entry is removed when its material is deleted (CS_TextureForgetSize()), so
+// the table only holds the materials that exist.
+#define CS_MAX_TEXTURE_SIZES 96
 
 static struct {
     const NE_Material *mat;
     int w, h;
 } cs_texture_sizes[CS_MAX_TEXTURE_SIZES];
+
+static int cs_texture_size_next; // Slot replaced when the table is full
 
 static void cs_texture_size_save(const NE_Material *mat, int w, int h)
 {
@@ -34,11 +40,12 @@ static void cs_texture_size_save(const NE_Material *mat, int w, int h)
 
     if (free_slot == -1)
     {
-        // Table full. Forget the oldest entries: their materials have probably
-        // been deleted already.
-        for (int i = 0; i < CS_MAX_TEXTURE_SIZES; i++)
-            cs_texture_sizes[i].mat = NULL;
-        free_slot = 0;
+        // Should not happen: replace one entry only (before, the whole table
+        // was cleared, and the textures loaded at the start of the game, like
+        // the scope or the grenade icons, were then drawn squeezed)
+        NE_DebugPrint("Texture size table full");
+        free_slot = cs_texture_size_next;
+        cs_texture_size_next = (cs_texture_size_next + 1) % CS_MAX_TEXTURE_SIZES;
     }
 
     cs_texture_sizes[free_slot].mat = mat;
@@ -46,7 +53,100 @@ static void cs_texture_size_save(const NE_Material *mat, int w, int h)
     cs_texture_sizes[free_slot].h = h;
 }
 
+void CS_TextureForgetSize(const NE_Material *mat)
+{
+    if (mat == NULL)
+        return;
+    for (int i = 0; i < CS_MAX_TEXTURE_SIZES; i++)
+    {
+        if (cs_texture_sizes[i].mat == mat)
+            cs_texture_sizes[i].mat = NULL;
+    }
+}
+
+bool CS_TextureIsRaw(const void *pointer)
+{
+    uintptr_t addr = (uintptr_t)pointer;
+    if (addr < 0x02000000 || addr >= 0x03000000)
+        return false;
+    const u8 *p = pointer;
+    return p[0] == 'C' && p[1] == 'S' && p[2] == 'T' && p[3] == 'X';
+}
+
+// Ready texture: the buffer and the palette point inside the data
+static int cs_texture_prepare_raw(CS_PreparedTexture *out, const void *pointer)
+{
+    const u16 *header = (const u16 *)((const u8 *)pointer + 4);
+    int sizex = header[0];
+    int sizey = header[1];
+    int texwidth = header[2];
+    int bpp = header[3];
+    int ncolors = header[4];
+    int stride = header[5];
+    int rowbytes = (bpp == 4) ? texwidth / 2 : texwidth;
+    int minstride = (bpp == 4) ? (sizex + 1) / 2 : sizex;
+
+    if (stride < minstride || stride > rowbytes || (stride & 1) ||
+        sizex <= 0 || sizey <= 0 || sizex > 1024 || sizey > 1024 ||
+        texwidth < sizex || texwidth < 8 || (texwidth & (texwidth - 1)) ||
+        (bpp != 4 && bpp != 8) || ncolors <= 0 || ncolors > (1 << bpp))
+    {
+        NE_DebugPrint("Invalid CSTX texture");
+        return 0;
+    }
+
+    out->palette = (u16 *)(header + 6);
+    out->buffer = (u8 *)(out->palette + ncolors);
+    out->texwidth = texwidth;
+    out->width = sizex;
+    out->height = sizey;
+    out->numcolors = ncolors;
+    out->format = (bpp == 4) ? NE_PAL16 : NE_PAL256;
+    out->stride = (stride == rowbytes) ? 0 : stride;
+    out->owned = false;
+    out->owned_buffer = false;
+    return 1;
+}
+
+static int cs_texture_prepare(CS_PreparedTexture *out, const void *pointer,
+                              bool for_vblank);
+
+// For CS_MaterialTexLoadPrepared() during the vertical blank: everything must
+// be ready for a single copy to VRAM (there is only time for one copy before
+// the 3D engine starts drawing the next frame), so a CSTX texture with rows
+// shorter than the texture is padded here, in main RAM (only a fast copy of
+// the rows, no conversion).
 int CS_TexturePrepareBMP(CS_PreparedTexture *out, const void *pointer)
+{
+    return cs_texture_prepare(out, pointer, true);
+}
+
+static int cs_texture_pad_rows(CS_PreparedTexture *out)
+{
+    if (out->stride == 0)
+        return 1;
+
+    int rowbytes = (out->format == NE_PAL16) ? out->texwidth / 2 : out->texwidth;
+    u8 *buffer = calloc(rowbytes * out->height, 1);
+    if (buffer == NULL)
+    {
+        NE_DebugPrint("Not enough memory");
+        return 0;
+    }
+
+    const u8 *src = out->buffer;
+    for (int y = 0; y < out->height; y++)
+        memcpy(buffer + y * rowbytes, src + y * out->stride, out->stride);
+
+    // Only the buffer is allocated, the palette stays inside the data
+    out->buffer = buffer;
+    out->stride = 0;
+    out->owned_buffer = true;
+    return 1;
+}
+
+static int cs_texture_prepare(CS_PreparedTexture *out, const void *pointer,
+                              bool for_vblank)
 {
     NE_AssertPointer(out, "NULL prepared texture pointer");
     NE_AssertPointer(pointer, "NULL data pointer");
@@ -56,6 +156,9 @@ int CS_TexturePrepareBMP(CS_PreparedTexture *out, const void *pointer)
 
     out->buffer = NULL;
     out->palette = NULL;
+    out->stride = 0;
+    out->owned = false;
+    out->owned_buffer = false;
 
     // The data must be in main RAM. A garbage pointer would crash the game
     // with BlocksDS (the old modified engine just failed to load the texture).
@@ -64,6 +167,13 @@ int CS_TexturePrepareBMP(CS_PreparedTexture *out, const void *pointer)
     {
         NE_DebugPrint("Invalid BMP pointer");
         return 0;
+    }
+
+    if (CS_TextureIsRaw(pointer))
+    {
+        if (!cs_texture_prepare_raw(out, pointer))
+            return 0;
+        return for_vblank ? cs_texture_pad_rows(out) : 1;
     }
 
     const NE_BMPHeader *header = pointer;
@@ -177,6 +287,8 @@ int CS_TexturePrepareBMP(CS_PreparedTexture *out, const void *pointer)
     out->width = sizex;
     out->height = sizey;
     out->numcolors = maxcolors;
+    out->format = NE_PAL256;
+    out->owned = true;
     return 1;
 }
 
@@ -184,8 +296,17 @@ void CS_TextureFreePrepared(CS_PreparedTexture *prepared)
 {
     if (prepared == NULL)
         return;
-    free(prepared->buffer);
-    free(prepared->palette);
+    if (prepared->owned)
+    {
+        free(prepared->buffer);
+        free(prepared->palette);
+    }
+    else if (prepared->owned_buffer)
+    {
+        free(prepared->buffer);
+    }
+    prepared->owned = false;
+    prepared->owned_buffer = false;
     prepared->buffer = NULL;
     prepared->palette = NULL;
 }
@@ -207,17 +328,44 @@ int CS_MaterialTexLoadPrepared(NE_Material *tex, NE_Palette *pal,
     if (transpcolor)
         flags |= NE_TEXTURE_COLOR0_TRANSPARENT;
 
-    int ret = NE_MaterialTexLoad(tex, NE_PAL256, prepared->texwidth,
-                                 prepared->height, flags, prepared->buffer);
+    // Rows shorter than the texture: the VRAM is reserved with any data (the
+    // start of main RAM, always readable) and the rows are copied after that.
+    const void *src = prepared->buffer;
+    if (prepared->stride != 0)
+        src = (const void *)0x02000000;
+
+    int ret = NE_MaterialTexLoad(tex, prepared->format, prepared->texwidth,
+                                 prepared->height, flags, (void *)src);
     if (ret == 0)
     {
         NE_DebugPrint("Error while loading texture");
         return 0;
     }
 
+    if (prepared->stride != 0)
+    {
+        // The VRAM only accepts 16 and 32 bit writes
+        int rowbytes = (prepared->format == NE_PAL16) ? prepared->texwidth / 2
+                                                      : prepared->texwidth;
+        int copy = prepared->stride >> 1;
+        int pad = (rowbytes - prepared->stride) >> 1;
+        u16 *dst = NE_TextureDrawingStart(tex);
+        const u16 *row = (const u16 *)prepared->buffer;
+        for (int y = 0; y < prepared->height; y++)
+        {
+            for (int x = 0; x < copy; x++)
+                *dst++ = row[x];
+            for (int x = 0; x < pad; x++)
+                *dst++ = 0;
+            row += copy;
+        }
+        NE_TextureDrawingEnd();
+    }
+
     // Load the full palette (unused entries are black), like Nitro Engine 0.7.0
     // did, in case some pixel uses an index past the colors stored in the BMP.
-    ret = NE_PaletteLoad(pal, prepared->palette, prepared->numcolors, NE_PAL256);
+    ret = NE_PaletteLoad(pal, prepared->palette, prepared->numcolors,
+                         prepared->format);
     if (ret == 0)
     {
         NE_DebugPrint("Error while loading palette");
@@ -245,6 +393,10 @@ int CS_MaterialTexLoadBMPCompact(NE_Material *tex, NE_Palette *pal,
     uintptr_t addr = (uintptr_t)pointer;
     if (addr < 0x02000000 || addr >= 0x03000000)
         return 0;
+
+    // Ready textures are already in the smallest format
+    if (CS_TextureIsRaw(pointer))
+        return CS_MaterialTexLoadBMPtoRGB256(tex, pal, pointer, transpcolor);
 
     const NE_BMPHeader *header = pointer;
     const NE_BMPInfoHeader *infoheader =
@@ -394,7 +546,8 @@ int CS_MaterialTexLoadRaw256(NE_Material *tex, NE_Palette *pal,
     if (tex == NULL || pal == NULL || pointer == NULL)
         return 0;
 
-    CS_PreparedTexture prepared;
+    CS_PreparedTexture prepared = { 0 };
+    prepared.format = NE_PAL256;
     prepared.palette = (u16 *)pointer;
     prepared.buffer = (u8 *)pointer + 256 * sizeof(u16);
     prepared.texwidth = 256;
@@ -413,8 +566,10 @@ int CS_MaterialTexLoadBMPtoRGB256(NE_Material *tex, NE_Palette *pal,
     if (tex == NULL || pal == NULL)
         return 0;
 
+    // Loaded now (not during the vertical blank): a CSTX texture is copied
+    // from the data directly, without any buffer
     CS_PreparedTexture prepared;
-    if (!CS_TexturePrepareBMP(&prepared, pointer))
+    if (!cs_texture_prepare(&prepared, pointer, false))
         return 0;
 
     int ret = CS_MaterialTexLoadPrepared(tex, pal, &prepared, transpcolor);
@@ -453,7 +608,10 @@ static void cs_texture_replace(NE_Material **mat, NE_Palette **pal,
 {
     // Don't use CS_MaterialDeleteSafe() here, it cancels deferred loads
     if (*mat != NULL)
+    {
+        CS_TextureForgetSize(*mat);
         NE_MaterialDelete(*mat);
+    }
     if (*pal != NULL)
         NE_PaletteDelete(*pal);
 

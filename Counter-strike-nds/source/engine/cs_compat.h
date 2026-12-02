@@ -85,7 +85,20 @@ typedef struct
     int width;     // Real width of the image
     int height;
     int numcolors;
+    int format;    // NE_PAL256 or NE_PAL16
+    int stride;    // CSTX: bytes per row in the data (0: rows of texwidth)
+    bool owned;    // buffer/palette allocated (BMP) or inside the data (CSTX)
+    bool owned_buffer; // CSTX padded for the vertical blank: buffer allocated
 } CS_PreparedTexture;
+
+// Ready textures made by tools/make_textures.py ("CSTX" files). They are used
+// like BMP files by all the BMP functions, but nothing is converted or
+// allocated: the data is copied to VRAM as it is.
+//   char magic[4] = "CSTX"; u16 width, height, texwidth, bpp (4 or 8),
+//   ncolors, stride; u16 palette[ncolors]; pixels (top-down, stride bytes per
+//   row, 4 bpp: 2 pixels per byte, the left one in the low 4 bits). The rows
+//   are not padded to texwidth (less RAM): they are padded in VRAM.
+bool CS_TextureIsRaw(const void *pointer);
 
 int CS_TexturePrepareBMP(CS_PreparedTexture *out, const void *pointer);
 int CS_MaterialTexLoadPrepared(NE_Material *tex, NE_Palette *pal,
@@ -121,13 +134,18 @@ void CS_SpriteSetMaterial(NE_Sprite *sprite, NE_Material *mat);
 // of them twice or before creating them.
 // Deferred texture loading (see CS_TextureLoadDeferred() below)
 void CS_TextureCancelDeferred(NE_Material **mat);
+// Forget the real size saved for a material (call it before deleting it)
+void CS_TextureForgetSize(const NE_Material *mat);
 
 static inline void CS_MaterialDeleteSafe(NE_Material **mat)
 {
     // Forget a texture waiting to be loaded in this material
     CS_TextureCancelDeferred(mat);
     if (*mat != NULL)
+    {
+        CS_TextureForgetSize(*mat);
         NE_MaterialDelete(*mat);
+    }
     *mat = NULL;
 }
 
