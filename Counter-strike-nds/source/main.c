@@ -13,6 +13,7 @@
 #include "movements.h"
 #include "sounds.h"
 #include "main.h"
+#include "ladder.h"
 #include "lang.h"
 #include "network.h"
 #include "debug.h"
@@ -1002,6 +1003,10 @@ void GameLoop()
 		isInDownStairs = false;
 		// Check if the player is on a stairs
 		CheckStairs(&CanJump, &isInDownStairs);
+		// Ladders: no gravity, jump leaves the ladder (see ladder.c)
+		bool ladderJump = LadderUpdateState(&isInDownStairs, NeedJump);
+		if (ladderJump)
+			NeedJump = false;
 
 		// Reduce jump timer
 		if (CanJump > 0)
@@ -1030,7 +1035,7 @@ void GameLoop()
 				frameCountDuringAir = 0;
 
 			// If the player can jump and if jump input is down
-			if ((isKeyDown(JUMP_BUTTON) || NeedJump) && (CanJumpRealTimer == 0 || CanJump > 0))
+			if ((isKeyDown(JUMP_BUTTON) || NeedJump) && (CanJumpRealTimer == 0 || CanJump > 0) && !ladderJump && !LadderIsOnLadder())
 			{
 				// Apply force on the player
 				NeedJump = false;
@@ -1390,6 +1395,8 @@ void GameLoop()
 
 		if (roundState != WAIT_START && !localPlayer->IsDead)
 			MovePlayer(CurrentSpeed, xWithoutY, zWithoutY, &NeedBobbing);
+		// Climbing (after the normal movement: it changes the speeds)
+		LadderApplyMovement(xWithoutY, zWithoutY);
 
 		// Gun headbobing
 		if (NeedBobbing && (CanJumpRealTimer == 0 || CanJump > 0))

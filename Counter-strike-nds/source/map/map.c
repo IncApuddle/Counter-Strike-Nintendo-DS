@@ -4,6 +4,7 @@
 //
 // This file is part of Counter Strike Nintendo DS Multiplayer Edition (CS:DS)
 
+#include "ladder.h"
 #include "debug.h"
 #include "map.h"
 #include "collisions.h"
@@ -68,6 +69,12 @@ void UnLoadMap(int mapToUnload)
         free(allMaps[mapToUnload].AllShadowCollisionBox);
     allMaps[mapToUnload].AllShadowCollisionBox = NULL;
 
+    if (allMaps[mapToUnload].AllLadders != NULL)
+        free(allMaps[mapToUnload].AllLadders);
+    allMaps[mapToUnload].AllLadders = NULL;
+    allMaps[mapToUnload].LaddersCount = 0;
+    LadderReset();
+
     LastStairs = 0;
 
     // Destroy grenades
@@ -97,6 +104,8 @@ void LoadMap(int mapToLoad)
     CalculateAllTriggerColBoxs(mapToLoad);
     bootLog("map: LoadAllStairs");
     LoadAllStairs(mapToLoad);
+    bootLog("map: LoadAllLadders");
+    LoadAllLadders(mapToLoad);
 
     bootLog("map: LoadAllBombZones");
     LoadAllBombZones(mapToLoad);

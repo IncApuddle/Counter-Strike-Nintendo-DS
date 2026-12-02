@@ -12,6 +12,7 @@
 #include "ui.h"
 #include "map.h"
 #include "draw3d.h"
+#include "ladder.h"
 #include "localplay.h"
 #include "party.h"
 #include "player.h"
@@ -335,6 +336,9 @@ void Draw3DScene(void)
                 NE_ModelDraw(map->models[map->AllZones[AllPlayers[CurrentCameraPlayer].CurrentOcclusionZone].visibleMapPart[i]].Model);
             }
         }
+
+        // Ladders made by the code (not in the map mesh)
+        LadderDrawAll();
 
         NE_PolyFormat(31, 0, NE_LIGHT_0, NE_CULL_BACK, NE_MODULATION);
 

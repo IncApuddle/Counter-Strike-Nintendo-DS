@@ -56,6 +56,9 @@ typedef struct //
     int StairsCount;
     Stairs *AllStairs;
 
+    int LaddersCount;
+    Ladder *AllLadders;
+
     int zonesCount;
     Zone *AllZones;
     int BombsTriggersCollisionsCount;

@@ -2044,6 +2044,49 @@ void LoadAllBombZones(int mapToLoad)
     }
 }
 /**
+ * @brief Create a ladder (see Ladder in main.h and source/player/ladder.c)
+ *
+ * @param mapIndex Map
+ * @param xMin xMax zMin zMax Space in front of the ladder where the player climbs
+ * @param yBottom Floor at the bottom of the ladder
+ * @param yTop Top of the ladder (floor of the ledge)
+ * @param wallSide Where the wall is: 0 = +X, 1 = -X, 2 = +Z, 3 = -Z
+ * @param drawModel Draw a ladder (false if the map mesh already has one)
+ * @param index Ladder index
+ */
+void CreateLadder(int mapIndex, float xMin, float xMax, float zMin, float zMax, float yBottom, float yTop, int wallSide, bool drawModel, int index)
+{
+    Ladder *ladder = &allMaps[mapIndex].AllLadders[index];
+    ladder->xMin = xMin;
+    ladder->xMax = xMax;
+    ladder->zMin = zMin;
+    ladder->zMax = zMax;
+    ladder->yBottom = yBottom;
+    ladder->yTop = yTop;
+    ladder->wallSide = wallSide;
+    ladder->drawModel = drawModel;
+}
+
+/**
+ * @brief Load the ladders of a map (code exported by the Godot tools: CSLadder)
+ *
+ * @param mapToLoad Map index
+ */
+void LoadAllLadders(int mapToLoad)
+{
+    allMaps[mapToLoad].LaddersCount = 0;
+    allMaps[mapToLoad].AllLadders = NULL;
+
+    if (mapToLoad == TUTORIAL)
+    {
+        allMaps[mapToLoad].LaddersCount = 1;
+        allMaps[mapToLoad].AllLadders = malloc(allMaps[mapToLoad].LaddersCount * sizeof(Ladder));
+        // On the big box in the middle of the room (side -X), up to its top
+        CreateLadder(mapToLoad, -1.827067, -1.227067, 1.543193, 2.343193, -1, 1.453359, 0, true, 0);
+    }
+}
+
+/**
  * @brief Create a stairs
  *
  * @param xSideA

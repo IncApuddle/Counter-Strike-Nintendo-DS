@@ -466,6 +466,19 @@ typedef struct // 2D area (box) values for trigger with stairs start height, fin
 	int direction;
 } Stairs;
 
+// Vertical ladder (see source/player/ladder.c). The box is the space in front
+// of the ladder where the player climbs. In the coordinates of the collisions
+// (CreateWall()): the floor of the tutorial map is at y = -1.
+typedef struct
+{
+	float xMin, xMax;
+	float zMin, zMax;
+	float yBottom; // Floor at the bottom of the ladder
+	float yTop;	   // Top of the ladder (floor of the ledge where it leads)
+	int wallSide;  // Where the wall is: 0 = +X, 1 = -X, 2 = +Z, 3 = -Z
+	bool drawModel; // Draw a ladder (false if the map mesh already has one)
+} Ladder;
+
 typedef struct // Physics values for raycasting
 {
 	Vector3Int position;
