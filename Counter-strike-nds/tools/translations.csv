@@ -149,3 +149,7 @@ You are banned!,Вы забанены!,Du bist gesperrt!,Vous êtes banni !,¡Es
 The server is currently under maintenance.,Сервер на обслуживании.,Der Server wird gerade gewartet.,Le serveur est en maintenance.,El servidor está en mantenimiento.,Il server è in manutenzione.
 The code is incorrect.,Неверный код.,Der Code ist falsch.,Le code est incorrect.,El código es incorrecto.,Il codice non è corretto.
 The server is changing the map. Reconnecting...,Сервер меняет карту. Переподключение...,Der Server wechselt die Karte. Verbinde neu...,Le serveur change de carte. Reconnexion...,El servidor cambia de mapa. Reconectando...,Il server cambia mappa. Riconnessione...
+Picking up...,Поднимаю...,Aufheben...,Ramassage...,Recogiendo...,Raccolta...
+Carrying a hostage,Несёте заложника,Geisel getragen,Otage porté,Llevas un rehén,Porti un ostaggio
+%s: pick up the hostage,%s: взять заложника,%s: Geisel nehmen,%s : prendre l'otage,%s: coger al rehén,%s: prendi l'ostaggio
+Hostage has been rescued,Заложник спасён,Geisel wurde gerettet,L'otage a été sauvé,Rehén rescatado,Ostaggio salvato
