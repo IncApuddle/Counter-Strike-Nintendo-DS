@@ -5,6 +5,7 @@
 // This file is part of Counter Strike Nintendo DS Multiplayer Edition (CS:DS)
 
 #include "ai.h"
+#include "hostage.h"
 #include "raycast.h"
 #include "data/ai_data.h"
 #include "gun.h"
@@ -554,6 +555,21 @@ void AiCheckForAction()
 
 void GetRandomPoint(int currentAiToCheck)
 {
+    // Hostage maps: the counter-terrorists go to a hostage, then carry it
+    // to the rescue zone
+    int hostageWaypoint = HostageBotTargetWaypoint(currentAiToCheck);
+    if (hostageWaypoint != -1)
+    {
+        if (AllPlayers[currentAiToCheck].LastWayPoint != hostageWaypoint)
+        {
+            StartChecking(currentAiToCheck, hostageWaypoint);
+            return;
+        }
+        // Already there: pick up the hostage (or go elsewhere)
+        if (HostageBotTryPickup(currentAiToCheck))
+            return;
+    }
+
     if(TwoSites == 2)
     {
         if (IsExplode || (BombPlanted && ((BombSeconds <= 5 && AllPlayers[currentAiToCheck].Team == TERRORISTS) || (BombSeconds <= 3 && AllPlayers[currentAiToCheck].Team == COUNTERTERRORISTS)))) // Run away from the bomb

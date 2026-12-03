@@ -5,6 +5,7 @@
 // This file is part of Counter Strike Nintendo DS Multiplayer Edition (CS:DS)
 
 #include "../main.h"
+#include "hostage.h"
 #include "droppedGuns.h"
 #include "localplay.h"
 // ioctl() and FIONBIO (non-blocking sockets)
@@ -1229,6 +1230,13 @@ void treatData()
 
             Play3DSound(SFX_BOMBPLANTING, Volume, Panning, GetPlayer(ParsedPlayerId));
         }
+        else if (strcmp(arr[REQUEST_NAME_INDEX], "HOSTAGE") == 0) // State of a hostage (local game host)
+        {
+            // HOSTAGE;index;state;carrierId;x;y;z (x, y, z * 4096)
+            if (SplitCount >= 7)
+                HostageSetFromNetwork(intParse(arr[1]), intParse(arr[2]), intParse(arr[3]),
+                                      intParse(arr[4]) / 4096.0, intParse(arr[5]) / 4096.0, intParse(arr[6]) / 4096.0);
+        }
         else if (strcmp(arr[REQUEST_NAME_INDEX], "BOMBDEFUSE") == 0) // Bomb defuse sound
         {
             BombDefused = true;
@@ -1733,6 +1741,13 @@ void sendDataToServer()
     {
         SendBombDefused = false;
         sprintf(InfoToSend + strlen(InfoToSend), "{%d}", BOMBDEFUSE);
+    }
+
+    // Send hostage pick up (local game client)
+    if (SendHostagePick >= 0)
+    {
+        sprintf(InfoToSend + strlen(InfoToSend), "{%d;%d}", HOSTAGEPICK, SendHostagePick);
+        SendHostagePick = -1;
     }
 
     // Send bomb planting data

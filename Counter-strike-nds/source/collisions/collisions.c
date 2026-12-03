@@ -7,6 +7,7 @@
 //#include "main.h"
 #include "debug.h"
 #include "collisions.h"
+#include "hostage.h"
 #include "raycast.h"
 #include "network.h"
 #include "ai.h"
@@ -31,7 +32,7 @@ void CalculateAllTriggerColBoxs(int mapToLoad)
     Map *map = &allMaps[mapToLoad];
     int currentZone = 0;
 
-    if (mapToLoad == DUST2)
+    if (MapDataOf(mapToLoad) == DUST2)
     {
         // All occlusion culling zones data (a zone will show one or multiple zones)
         map->zonesCount = 21;
@@ -1045,9 +1046,9 @@ void CalculateAllTriggerColBoxs(int mapToLoad)
  */
 void LoadAllCollisions(int mapToLoad)
 {
-    if (mapToLoad == DUST2)
+    if (MapDataOf(mapToLoad) == DUST2)
     {
-        mapToSet = DUST2;
+        mapToSet = mapToLoad; // Also for the copies of Dust II
         allMaps[mapToLoad].CollisionsCount = 205;
         allMaps[mapToLoad].AllWallsCollisions = malloc(allMaps[mapToLoad].CollisionsCount * sizeof(Wall));
         CreateWall(9.38846, -1.4, -8.007592, 35.77919, 1, 33.08558, 3, 0);
@@ -1838,9 +1839,9 @@ void LoadAllCollisions(int mapToLoad)
  */
 void LoadAllStairs(int mapToLoad)
 {
-    if (mapToLoad == DUST2)
+    if (MapDataOf(mapToLoad) == DUST2)
     {
-        mapToSet = DUST2;
+        mapToSet = mapToLoad; // Also for the copies of Dust II
         allMaps[mapToLoad].StairsCount = 32;
         allMaps[mapToLoad].AllStairs = malloc(allMaps[mapToLoad].StairsCount * sizeof(Stairs));
         CreateStairs(-1.257, 5.2, 8.419, 21.325, 0, 3.211, 2, 0);
@@ -1966,7 +1967,8 @@ void LoadAllStairs(int mapToLoad)
  */
 void LoadAllBombZones(int mapToLoad)
 {
-    if (mapToLoad == DUST2)
+    mapToSet = mapToLoad; // SetBombZone() writes in allMaps[mapToSet]
+    if (MapDataOf(mapToLoad) == DUST2)
     {
         // Set the number of bomb zones
         TwoSites = 2;
@@ -2043,6 +2045,24 @@ void LoadAllBombZones(int mapToLoad)
         
     }
 }
+/**
+ * @brief Hostages and rescue zone of the hostage maps (code exported by the
+ * Godot tools: CSHostage, CSRescueZone). See source/party/hostage.c.
+ *
+ * @param mapToLoad Map index
+ */
+void LoadAllHostages(int mapToLoad)
+{
+    if (mapToLoad == DUST2_HOSTAGE)
+    {
+        // At the bomb sites (A, B), rescue zone at the spawn of the
+        // counter-terrorists (spawn of the terrorists on Dust II)
+        HostageSetSpawn(0, 41.02, 5.6171, -20.18, 128);
+        HostageSetSpawn(1, -27.17, 3.2068, -26.79, 384);
+        HostageSetRescueZone(-10.5, -0.5, 5.4, 8.5, 59, 67.5);
+    }
+}
+
 /**
  * @brief Create a ladder (see Ladder in main.h and source/player/ladder.c)
  *

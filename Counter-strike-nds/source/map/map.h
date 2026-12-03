@@ -25,7 +25,8 @@ enum mapEnum
     AIM_MAP = 3,
     B2000 = 4,
     FYSNOW = 5,
-    MIRAGE = 6
+    MIRAGE = 6,
+    DUST2_HOSTAGE = 7, // Dust II with hostages (cs_): data of Dust II, spawns swapped
 };
 
 typedef struct //
@@ -39,7 +40,7 @@ enum MapType
 {
     MAP_TYPE_OTHER = 0,   // No objective (aim_, fy_, ...)
     MAP_TYPE_DEFUSE = 1,  // de_: bomb defuse
-    MAP_TYPE_HOSTAGE = 2, // cs_: hostage rescue (not made yet)
+    MAP_TYPE_HOSTAGE = 2, // cs_: hostage rescue (see source/party/hostage.c)
 };
 
 typedef struct //
@@ -78,7 +79,7 @@ typedef struct //
     Vector3 cameraLookPosition;
 } Map;
 
-#define MAP_COUNT 7
+#define MAP_COUNT 8
 extern Map allMaps[MAP_COUNT];
 
 void AddAllSpawnPoints();
@@ -94,5 +95,8 @@ void SetMapPartyMode();
 void SetMapTypes();
 void SetMapCameraPosition();
 void TextureToLoad(int TextureNumb);
+// Map whose data (model, collisions, waypoints...) is used by a map: a copy of
+// a map (like DUST2_HOSTAGE) uses the data of the original map
+int MapDataOf(int map);
 
 #endif // MAP_H_

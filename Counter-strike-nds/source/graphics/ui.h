@@ -104,6 +104,7 @@ enum TextEnum
     COUNTER_TERRORISTS_WIN = 1,
     BOMB_PLANTED = 2,
     BOMB_DEFUSED = 3,
+    HOSTAGE_RESCUED_TEXT = 4, // Counter-terrorists win (hostage map)
 };
 
 typedef struct //

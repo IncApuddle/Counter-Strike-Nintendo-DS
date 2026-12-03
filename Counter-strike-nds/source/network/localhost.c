@@ -29,6 +29,7 @@
 #include "ai.h"
 #include "droppedGuns.h"
 #include "collisions.h"
+#include "hostage.h"
 
 // Player id of each client (peer index + 1, the host is 0)
 #define PEER_PLAYER_ID(peerIndex) ((peerIndex) + 1)
@@ -78,6 +79,15 @@ static bool sentBombPlanted = false;
 static bool sentBombDefused = false;
 static int bombPlanterIndex = NO_PLAYER; // Client who planted (already knows it)
 static int bombDefuserIndex = NO_PLAYER; // Client who defused (already knows it)
+
+// Hostages: last state sent
+typedef struct
+{
+    int state; // -1: not sent yet
+    int carrierId;
+    int x, y, z;
+} SentHostage;
+static SentHostage sentHostages[HOSTAGE_MAX];
 
 // Dropped guns: age of the gun sent in each slot (-1: none)
 static int sentDroppedGunAge[MAX_DROPPED_GUNS];
@@ -199,6 +209,8 @@ void localHostStartGame(void)
     sentPartyFinished = false;
     for (int i = 0; i < MAX_DROPPED_GUNS; i++)
         sentDroppedGunAge[i] = -1;
+    for (int i = 0; i < HOSTAGE_MAX; i++)
+        sentHostages[i].state = -1;
 
     for (int peer = 0; peer < LOCAL_MAX_CLIENTS; peer++)
     {
@@ -470,6 +482,34 @@ void localHostUpdate(void)
             snprintf(text, sizeof(text), "{BOMBPLACING;%d}", localPlayer->Id);
             sendToAllExcept(0, text);
         }
+    }
+
+    // Hostages
+    for (int i = 0; i < hostageCount; i++)
+    {
+        Hostage *hostage = &hostages[i];
+        SentHostage *sent = &sentHostages[i];
+        int carrierId = hostage->state == HOSTAGE_CARRIED ? AllPlayers[hostage->carrier].Id : -1;
+        int hx = (int)(hostage->position.x * 4096);
+        int hy = (int)(hostage->position.y * 4096);
+        int hz = (int)(hostage->position.z * 4096);
+        if (sent->state == hostage->state && sent->carrierId == carrierId && sent->x == hx && sent->y == hy && sent->z == hz)
+            continue;
+
+        // Rescued: the clients show the text of the end of the round
+        if (hostage->state == HOSTAGE_RESCUED && sent->state != HOSTAGE_RESCUED && sent->state != -1)
+        {
+            snprintf(text, sizeof(text), "{TEXT;%d}", HOSTAGE_RESCUED_TEXT);
+            sendToAllExcept(NO_PLAYER, text);
+        }
+
+        sent->state = hostage->state;
+        sent->carrierId = carrierId;
+        sent->x = hx;
+        sent->y = hy;
+        sent->z = hz;
+        snprintf(text, sizeof(text), "{HOSTAGE;%d;%d;%d;%d;%d;%d}", i, hostage->state, carrierId, hx, hy, hz);
+        sendToAllExcept(NO_PLAYER, text);
     }
 
     // Grenade of the host
@@ -871,6 +911,10 @@ void localHostTreatClientMessage(int peerIndex, char **params, int paramCount)
         dropCurrentGun(playerIndex);
         break;
 
+    case HOSTAGEPICK: // HOSTAGEPICK;index (hold the Defuse button near a hostage)
+        if (paramCount >= 2)
+            HostageRequestPickup(playerIndex, atoi(params[1]));
+        break;
     case FALLDMG: // FALLDMG;damage (fall damage, calculated by the client)
         if (paramCount >= 2 && !AllPlayers[playerIndex].IsDead && roundState != WAIT_START)
         {

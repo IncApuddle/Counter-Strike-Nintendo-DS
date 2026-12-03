@@ -5,6 +5,7 @@
 // This file is part of Counter Strike Nintendo DS Multiplayer Edition (CS:DS)
 
 #include "movements.h"
+#include "hostage.h"
 //#include "main.h"
 #include "ai.h"
 #include "ui.h"
@@ -438,6 +439,9 @@ void SetOnlinelPlayersPositions()
         else if (player->PathCount != 0 && (player->target == NO_PLAYER || player->tooFar) && roundState != WAIT_START)
         {
             float Speed = 0.087;
+            // Carrying a hostage: slower (like the players)
+            if (HostageCarriedBy(i) != -1)
+                Speed = Speed * 4 / 5;
             int CurPath = player->CurrentPath;
             int Ok = 0;
 
@@ -503,6 +507,9 @@ void SetOnlinelPlayersPositions()
                         }
                     }
                     player->PathCount = 0;
+                    // Hostage maps: pick up the hostage at the end of the path
+                    if (applyRules && player->Team == COUNTERTERRORISTS)
+                        HostageBotTryPickup(i);
                 }
             }
             else

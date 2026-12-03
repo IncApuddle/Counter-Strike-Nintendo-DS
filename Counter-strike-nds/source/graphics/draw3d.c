@@ -13,6 +13,7 @@
 #include "map.h"
 #include "draw3d.h"
 #include "ladder.h"
+#include "hostage.h"
 #include "localplay.h"
 #include "party.h"
 #include "player.h"
@@ -195,7 +196,7 @@ void MapImgToLoadFunc()
     TopScreenSpritesMaterials[4] = NE_MaterialCreate();
     Palettes[17] = NE_PaletteCreate();
 
-    if(MapImgToLoad == 0)
+    if(MapImgToLoad == 0 || MapImgToLoad == DUST2_HOSTAGE)
 	{
 		CS_MaterialTexLoadRawPal16(TopScreenSpritesMaterials[4], Palettes[17], (void *)MapUI_Dust2_bin, 0);
 	}
@@ -388,6 +389,9 @@ void Draw3DScene(void)
         // Draw the guns dropped on the floor
         drawDroppedGuns();
 
+        // Hostages (on the floor or carried)
+        HostagesDraw();
+
         // Show wall bullet hit flash
         for (int i = 0; i < FLASH_MODELS_COUNT; i++)
         {
@@ -496,7 +500,7 @@ void Draw3DSceneNotInGame(void)
     Map *map = &allMaps[currentMap];
 
     // Draw map
-    if (currentMap == DUST2)
+    if (MapDataOf(currentMap) == DUST2)
     {
         CS_MaterialSetDiffuse(GroundMaterial, RGB15(0, 0, 0));
         CS_MaterialSetEmission(GroundMaterial, RGB15(14, 14, 14));

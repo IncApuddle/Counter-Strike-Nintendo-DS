@@ -6,6 +6,7 @@
 
 #include "main.h"
 #include "ui.h"
+#include "hostage.h"
 #include "lang.h"
 #include "movements.h"
 #include "collisions.h"
@@ -677,6 +678,11 @@ void showPartyEventText(int event)
         snprintf(gameEventNotificationText, sizeof(gameEventNotificationText), "%s", TR("Bomb has been defused"));
         PlayBasicSound(SFX_BOMBHASBEENDEFUSED);
     }
+    else if (event == HOSTAGE_RESCUED_TEXT)
+    {
+        snprintf(gameEventNotificationText, sizeof(gameEventNotificationText), "%s", TR("Hostage has been rescued"));
+        PlayBasicSound(SFX_COUNTERTERRORISTWIN);
+    }
 
     // Set the timer
     textToShowTimer = 360; // 6sec * 60 frames
@@ -1126,6 +1132,9 @@ void drawTopScreenUI()
                              defusingText);
             }
         }
+
+        // Hostages: pick up bar, carrying text
+        HostagesDrawUI();
 
         if (!allPartyModes[currentPartyMode].noScore)
         {

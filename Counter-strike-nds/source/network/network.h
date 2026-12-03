@@ -78,6 +78,7 @@ enum RequestType
     STATUS = 43,
     DROPGUN = 44,
     FALLDMG = 45,
+    HOSTAGEPICK = 46, // Local game: a client picked up a hostage (HOSTAGEPICK;index)
 };
 
 #define REQUEST_NAME_INDEX 0

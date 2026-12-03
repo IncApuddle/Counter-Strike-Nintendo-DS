@@ -886,6 +886,10 @@ void setBombForARandomPlayer()
         }
     }
 
+    // No bomb on the maps without bomb sites (hostage rescue...)
+    if (allMaps[currentMap].mapType != MAP_TYPE_DEFUSE || TerroristCount == 0)
+        return;
+
     // If the local player is a terrorists
     if (localPlayer->Team == TERRORISTS)
     {

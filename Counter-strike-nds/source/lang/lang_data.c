@@ -154,8 +154,12 @@ const char *const langStrings[][LANG_COUNT] = {
     {"The server is currently under maintenance.", "Cep\030ep \211a o\027c\177y\033\035\030a\211\035\035.", "Der Server wird gerade gewartet.", "Le serveur est en maintenance.", "El servidor est\341 en mantenimiento.", "Il server \350 in manutenzione."},
     {"The code is incorrect.", "He\030ep\211\223\036 \037o\032.", "Der Code ist falsch.", "Le code est incorrect.", "El c\363digo es incorrecto.", "Il codice non \350 corretto."},
     {"The server is changing the map. Reconnecting...", "Cep\030ep \210e\211\230e\213 \037ap\213y. \011epe\212o\032\037\177\227\217e\211\035e...", "Der Server wechselt die Karte. Verbinde neu...", "Le serveur change de carte. Reconnexion...", "El servidor cambia de mapa. Reconectando...", "Il server cambia mappa. Riconnessione..."},
+    {"Picking up...", "\011o\032\211\035\210a\227...", "Aufheben...", "Ramassage...", "Recogiendo...", "Raccolta..."},
+    {"Carrying a hostage", "Hec\353\213e \034a\177o\033\211\035\037a", "Geisel getragen", "Otage port\351", "Llevas un reh\351n", "Porti un ostaggio"},
+    {"%s: pick up the hostage", "%s: \030\034\230\213\224 \034a\177o\033\211\035\037a", "%s: Geisel nehmen", "%s : prendre l'otage", "%s: coger al reh\351n", "%s: prendi l'ostaggio"},
+    {"Hostage has been rescued", "\005a\177o\033\211\035\037 c\212ac\353\211", "Geisel wurde gerettet", "L'otage a \351t\351 sauv\351", "Reh\351n rescatado", "Ostaggio salvato"},
 };
 
-const int langStringCount = 150;
+const int langStringCount = 154;
 
 const char *const langNames[LANG_COUNT] = {"English", "Pycc\037\035\036", "Deutsch", "Fran\347ais", "Espa\361ol", "Italiano"};

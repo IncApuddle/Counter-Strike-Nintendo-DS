@@ -5,6 +5,7 @@
 // This file is part of Counter Strike Nintendo DS Multiplayer Edition (CS:DS)
 
 #include "party.h"
+#include "hostage.h"
 #include "ai.h"
 #include "player.h"
 #include "tutorial.h"
@@ -261,6 +262,9 @@ void onNewRoundStart()
     BombExplosionScale = 0;
     currentDefuserIndex = NO_PLAYER;
 
+    // Hostages back at their places
+    HostagesResetRound();
+
     // New plan for the terrorist bots
     ChooseTerroristsStrategy();
 
@@ -379,7 +383,9 @@ void partyTimerTick()
                             // Stop the round
                             setEndRound();
 
-                            if (bombSet)
+                            // Bomb planted, or hostages not rescued: the
+                            // terrorists win
+                            if (bombSet || IsHostageGame())
                             {
                                 TerroristsScore++;
 

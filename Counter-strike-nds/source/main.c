@@ -14,6 +14,7 @@
 #include "sounds.h"
 #include "main.h"
 #include "ladder.h"
+#include "hostage.h"
 #include "lang.h"
 #include "network.h"
 #include "debug.h"
@@ -1392,6 +1393,9 @@ void GameLoop()
 		int CurrentSpeed = defaultWalkSpeed;
 		if (getPlayerCurrentGunIndex(localPlayer) < GunCount)
 			CurrentSpeed = getPlayerCurrentGun(localPlayer).WalkSpeed;
+		// Carrying a hostage: slower
+		if (HostageCarriedBy(0) != -1)
+			CurrentSpeed = CurrentSpeed * 4 / 5;
 
 		if (roundState != WAIT_START && !localPlayer->IsDead)
 			MovePlayer(CurrentSpeed, xWithoutY, zWithoutY, &NeedBobbing);
@@ -1431,6 +1435,9 @@ void GameLoop()
 		localPlayer->PlayerPhysic->xspeed = localPlayer->PlayerPhysic->yspeed = localPlayer->PlayerPhysic->zspeed = 0;
 	}
 
+	// Hostages: pick up of the local player, carrier killed, rescue
+	HostagesUpdate();
+
 	if (applyRules)
 	{
 		if (roundState == PLAYING)
@@ -1440,6 +1447,13 @@ void GameLoop()
 				Player *player = &AllPlayers[i];
 				if (player->Id == UNUSED)
 					continue;
+
+				// Bot picking up a hostage (stopped like when planting)
+				if (player->isPlantingBomb && IsHostageGame())
+				{
+					HostageBotPickupTick(i);
+					continue;
+				}
 
 				if (player->isPlantingBomb)
 				{

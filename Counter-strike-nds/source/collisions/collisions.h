@@ -14,6 +14,7 @@ extern int LastStairs;
 void LoadAllCollisions(int mapToLoad); /**/
 void LoadAllStairs(int mapToLoad);     /**/
 void LoadAllLadders(int mapToLoad);
+void LoadAllHostages(int mapToLoad);
 void CreateLadder(int mapIndex, float xMin, float xMax, float zMin, float zMax, float yBottom, float yTop, int wallSide, bool drawModel, int index);
 void CalculatePlayerColBox(int PlayerId);
 void CalculateTriggerColBox(float xPos, float zPos, float xSize, float zSize, int TriggerId);

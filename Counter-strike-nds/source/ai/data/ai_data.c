@@ -74,7 +74,7 @@ void CreateWaypoints(int mapToLoad)
     if (waypointsSize != 0)
         freeWaypoint();
 
-    if (mapToLoad == DUST2)
+    if (MapDataOf(mapToLoad) == DUST2)
     {
         waypointsSize = 58;
 
@@ -645,7 +645,7 @@ void createLengthMatrices(int mapToLoad)
     if (AllMatricesLength)
         free(AllMatricesLength);
 
-    if (mapToLoad == DUST2)
+    if (MapDataOf(mapToLoad) == DUST2)
     {
         MatriceCount = 15;
         AllMatricesLength = malloc(MatriceCount * sizeof(PathLength));

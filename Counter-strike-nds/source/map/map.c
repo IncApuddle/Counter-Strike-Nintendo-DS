@@ -5,6 +5,7 @@
 // This file is part of Counter Strike Nintendo DS Multiplayer Edition (CS:DS)
 
 #include "ladder.h"
+#include "hostage.h"
 #include "debug.h"
 #include "map.h"
 #include "collisions.h"
@@ -74,6 +75,7 @@ void UnLoadMap(int mapToUnload)
     allMaps[mapToUnload].AllLadders = NULL;
     allMaps[mapToUnload].LaddersCount = 0;
     LadderReset();
+    HostagesUnload();
 
     LastStairs = 0;
 
@@ -111,6 +113,8 @@ void LoadMap(int mapToLoad)
     LoadAllBombZones(mapToLoad);
     bootLog("map: loadMapModels");
     loadMapModels(mapToLoad);
+    bootLog("map: HostagesLoad");
+    HostagesLoad(mapToLoad);
     bootLog("map: setCameraMapPosition");
     setCameraMapPosition();
 }
@@ -128,6 +132,7 @@ void LoadMapTextures()
     allMaps[B2000].image = (void *)tex_map_image_2000_bin;
     allMaps[FYSNOW].image = (void *)tex_map_image_fysnow_bin;
     allMaps[MIRAGE].image = (void *)tex_map_image_mirage_bin;
+    allMaps[DUST2_HOSTAGE].image = (void *)tex_map_image_dust2_bin;
 
     // allMaps[DUST2].MapImage = (void *)tex_Dust2_bin;
     // allMaps[AIM_MAP].MapImage = (void *)tex_General_Map_bin;
@@ -146,6 +151,7 @@ void SetMapNames()
     allMaps[B2000].name = "$2000$";
     allMaps[FYSNOW].name = "Fy_Snow";
     allMaps[MIRAGE].name = "Mirage(Cpl_Strike)";
+    allMaps[DUST2_HOSTAGE].name = "Dust II Hostage";
 }
 
 /**
@@ -161,6 +167,7 @@ void SetMapPartyMode()
     allMaps[B2000].forcePartyMode = -1;
     allMaps[FYSNOW].forcePartyMode = -1;
     allMaps[MIRAGE].forcePartyMode = -1;
+    allMaps[DUST2_HOSTAGE].forcePartyMode = -1;
 }
 
 /**
@@ -176,6 +183,21 @@ void SetMapTypes()
     allMaps[B2000].mapType = MAP_TYPE_OTHER;
     allMaps[FYSNOW].mapType = MAP_TYPE_OTHER;
     allMaps[MIRAGE].mapType = MAP_TYPE_DEFUSE;
+    allMaps[DUST2_HOSTAGE].mapType = MAP_TYPE_HOSTAGE;
+}
+
+/**
+ * @brief Map whose data (model, collisions, waypoints, occlusion...) is used
+ * by a map
+ *
+ * @param map Map index
+ * @return int The map itself, or the original map of a copy
+ */
+int MapDataOf(int map)
+{
+    if (map == DUST2_HOSTAGE)
+        return DUST2;
+    return map;
 }
 
 /**
@@ -192,6 +214,10 @@ void SetMapCameraPosition()
     allMaps[DUST2].cameraLookPosition.x = -12;
     allMaps[DUST2].cameraLookPosition.y = 3.2;
     allMaps[DUST2].cameraLookPosition.z = -16;
+
+    // DUST2_HOSTAGE (same view as Dust II)
+    allMaps[DUST2_HOSTAGE].cameraPosition = allMaps[DUST2].cameraPosition;
+    allMaps[DUST2_HOSTAGE].cameraLookPosition = allMaps[DUST2].cameraLookPosition;
 
     // TUTORIAL
     allMaps[TUTORIAL].cameraPosition.x = -12;
@@ -270,6 +296,24 @@ void AddAllSpawnPoints()
     AddSpawnPoint(DUST2, COUNTERTERRORISTS, 5, 23, 0, -22);
 
     SetAngles(DUST2, 0, -256);
+
+    // DUST2_HOSTAGE: the spawns of Dust II, swapped (the terrorists start at
+    // the counter-terrorists spawn, near the sites where the hostages are)
+    AddSpawnPoint(DUST2_HOSTAGE, COUNTERTERRORISTS, 0, -3, 6.43, 65);
+    AddSpawnPoint(DUST2_HOSTAGE, COUNTERTERRORISTS, 1, -6, 6.43, 65);
+    AddSpawnPoint(DUST2_HOSTAGE, COUNTERTERRORISTS, 2, -9, 6.43, 65);
+    AddSpawnPoint(DUST2_HOSTAGE, COUNTERTERRORISTS, 3, -3, 6.43, 62.5);
+    AddSpawnPoint(DUST2_HOSTAGE, COUNTERTERRORISTS, 4, -6, 6.43, 62.5);
+    AddSpawnPoint(DUST2_HOSTAGE, COUNTERTERRORISTS, 5, -9, 6.43, 62.5);
+
+    AddSpawnPoint(DUST2_HOSTAGE, TERRORISTS, 0, 16, 0, -22);
+    AddSpawnPoint(DUST2_HOSTAGE, TERRORISTS, 1, 19.5, 0, -22);
+    AddSpawnPoint(DUST2_HOSTAGE, TERRORISTS, 2, 23, 0, -22);
+    AddSpawnPoint(DUST2_HOSTAGE, TERRORISTS, 3, 16, 0, -19.5);
+    AddSpawnPoint(DUST2_HOSTAGE, TERRORISTS, 4, 19.5, 0, -19.5);
+    AddSpawnPoint(DUST2_HOSTAGE, TERRORISTS, 5, 23, 0, -19.5);
+
+    SetAngles(DUST2_HOSTAGE, -256, 0);
 
     // TUTORIAL
     AddSpawnPoint(TUTORIAL, 0, 0, 0, 0, 0);
@@ -378,8 +422,11 @@ void loadMapModels(int mapToLoad)
     Vector3Int Scale;
     int mapPartCount = 0;
 
+    // A copy of a map uses the model of the original map
+    int mapData = MapDataOf(mapToLoad);
+
     // Set map position, scale and parts count,
-    if (mapToLoad == DUST2)
+    if (mapData == DUST2)
     {
         mapPartCount = 7;
         mapPos.x = 0;
@@ -495,7 +542,7 @@ void loadMapModels(int mapToLoad)
     }
 
     // Set for each map parts, the model and the position
-    if (mapToLoad == DUST2)
+    if (mapData == DUST2)
     {
         NE_ModelLoadStaticMesh(map->models[0].Model, (u32 *)m_Dust2Part0_bin);
         NE_ModelLoadStaticMesh(map->models[1].Model, (u32 *)m_Dust2Part1_bin);
