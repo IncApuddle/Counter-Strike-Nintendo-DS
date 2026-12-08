@@ -51,6 +51,15 @@ static NE_Model *hostageModel = NULL;
 static NE_Material *hostageMaterial = NULL;
 static NE_Palette *hostagePalette = NULL;
 
+// Bot going to pick up each hostage (NO_PLAYER: none), the other
+// counter-terrorist bots guard the site of the hostage
+static int hostageBots[HOSTAGE_MAX];
+static void updateHostageBots(void);
+
+// Hostage guarded by each counter-terrorist bot, chosen at random at the
+// start of the round (-1: not chosen yet)
+static int guardedHostage[MaxPlayer];
+
 // Local player picking up a hostage
 static int localPickTimer = 0;
 static int localPickHostage = -1;
@@ -142,7 +151,10 @@ void HostagesResetRound(void)
         hostage->position = hostageSpawns[i];
         hostage->angle = hostageSpawnAngles[i];
         hostage->waypoint = getNearestWaypoint(hostage->position.x, hostage->position.y, hostage->position.z);
+        hostageBots[i] = NO_PLAYER;
     }
+    for (int i = 0; i < MaxPlayer; i++)
+        guardedHostage[i] = -1;
     localPickTimer = 0;
     localPickHostage = -1;
     requestTimer = 0;
@@ -295,6 +307,8 @@ void HostagesUpdate(void)
     if (!applyRules)
         return;
 
+    updateHostageBots();
+
     for (int i = 0; i < hostageCount; i++)
     {
         Hostage *hostage = &hostages[i];
@@ -329,6 +343,83 @@ void HostagesUpdate(void)
 //////////////////////////////////////////////////////////////////////////////
 // Bots
 
+// A free counter-terrorist bot (alive, not carrying, not going to an other
+// hostage)
+static bool isFreeBot(int playerIndex, int hostageIndex)
+{
+    Player *player = &AllPlayers[playerIndex];
+    if (player->Id == UNUSED || !player->isAi || player->IsDead || player->Team != COUNTERTERRORISTS)
+        return false;
+    if (HostageCarriedBy(playerIndex) != -1)
+        return false;
+    for (int i = 0; i < hostageCount; i++)
+        if (i != hostageIndex && hostageBots[i] == playerIndex)
+            return false;
+    return true;
+}
+
+// The nearest free bot goes to each hostage on the floor (one bot per hostage)
+static void updateHostageBots(void)
+{
+    for (int i = 0; i < hostageCount; i++)
+    {
+        Hostage *hostage = &hostages[i];
+        if (hostage->state != HOSTAGE_WAITING || roundState != PLAYING)
+        {
+            hostageBots[i] = NO_PLAYER;
+            continue;
+        }
+
+        if (hostageBots[i] != NO_PLAYER && isFreeBot(hostageBots[i], i))
+            continue;
+
+        hostageBots[i] = NO_PLAYER;
+        float best = 0;
+        for (int p = 1; p < MaxPlayer; p++)
+        {
+            if (!isFreeBot(p, i) || AllPlayers[p].PlayerModel == NULL)
+                continue;
+            float x, y, z;
+            playerPosition(p, &x, &y, &z);
+            float dx = hostage->position.x - x;
+            float dz = hostage->position.z - z;
+            float d = dx * dx + dz * dz;
+            if (hostageBots[i] == NO_PLAYER || d < best)
+            {
+                hostageBots[i] = p;
+                best = d;
+            }
+        }
+
+        // New bot for this hostage: it goes now (ai.c: path finished)
+        if (hostageBots[i] != NO_PLAYER && !AllPlayers[hostageBots[i]].isPlantingBomb)
+            AllPlayers[hostageBots[i]].PathCount = 0;
+    }
+}
+
+// Site (bomb zone) nearest to a hostage, -1: no site
+static int siteNearHostage(int hostageIndex)
+{
+    Map *map = &allMaps[currentMap];
+    int found = -1;
+    float best = 0;
+    for (int s = 0; s < TwoSites && map->AllBombsTriggersCollisions != NULL; s++)
+    {
+        Site *site = &map->AllBombsTriggersCollisions[s];
+        if (site->nearWaypointCount <= 0)
+            continue;
+        float dx = (site->collisionBox.BoxXRangeA + site->collisionBox.BoxXRangeB) / 2 - hostages[hostageIndex].position.x;
+        float dz = (site->collisionBox.BoxZRangeA + site->collisionBox.BoxZRangeB) / 2 - hostages[hostageIndex].position.z;
+        float d = dx * dx + dz * dz;
+        if (found == -1 || d < best)
+        {
+            found = s;
+            best = d;
+        }
+    }
+    return found;
+}
+
 int HostageBotTargetWaypoint(int playerIndex)
 {
     if (!IsHostageGame() || roundState != PLAYING)
@@ -342,28 +433,39 @@ int HostageBotTargetWaypoint(int playerIndex)
     if (HostageCarriedBy(playerIndex) != -1)
         return rescueWaypoint;
 
-    // Nearest hostage that nobody takes
-    float x, y, z;
-    playerPosition(playerIndex, &x, &y, &z);
-    int found = -1;
-    float best = 0;
+    // The bot of a hostage: to the hostage
     for (int i = 0; i < hostageCount; i++)
     {
-        Hostage *hostage = &hostages[i];
-        if (hostage->state != HOSTAGE_WAITING || hostage->picker != NO_PLAYER || hostage->waypoint < 0)
-            continue;
-        float dx = hostage->position.x - x;
-        float dz = hostage->position.z - z;
-        float d = dx * dx + dz * dz;
-        if (found == -1 || d < best)
-        {
-            found = i;
-            best = d;
-        }
+        if (hostageBots[i] == playerIndex && hostages[i].state == HOSTAGE_WAITING && hostages[i].waypoint >= 0)
+            return hostages[i].waypoint;
     }
-    if (found == -1)
-        return -1;
-    return hostages[found].waypoint;
+
+    // The other bots guard the site of a hostage on the floor (a random
+    // waypoint of the site, like the normal behaviour). The hostage is chosen
+    // at random at the start of the round (the bots split up); when it is not
+    // on the floor anymore, the other one.
+    int found = guardedHostage[playerIndex];
+    if (found < 0 || found >= hostageCount || hostages[found].state != HOSTAGE_WAITING)
+    {
+        int waiting[HOSTAGE_MAX];
+        int waitingCount = 0;
+        for (int i = 0; i < hostageCount; i++)
+            if (hostages[i].state == HOSTAGE_WAITING)
+                waiting[waitingCount++] = i;
+        if (waitingCount == 0)
+            return -1; // Nothing on the floor: normal behaviour
+        // Keep the first choice of the round if its hostage comes back on the
+        // floor (dropped): only choose when there is no choice yet
+        if (found < 0 || found >= hostageCount)
+            guardedHostage[playerIndex] = waiting[random() % waitingCount];
+        found = hostages[guardedHostage[playerIndex]].state == HOSTAGE_WAITING ? guardedHostage[playerIndex] : waiting[0];
+    }
+
+    int site = siteNearHostage(found);
+    if (site == -1)
+        return hostages[found].waypoint;
+    Site *siteRef = &allMaps[currentMap].AllBombsTriggersCollisions[site];
+    return siteRef->nearWaypoints[random() % siteRef->nearWaypointCount];
 }
 
 bool HostageBotTryPickup(int playerIndex)
@@ -379,6 +481,9 @@ bool HostageBotTryPickup(int playerIndex)
     playerPosition(playerIndex, &x, &y, &z);
     int index = findHostageNear(x, y, z, HOSTAGE_BOT_PICK_DISTANCE);
     if (index == -1 || hostages[index].picker != NO_PLAYER)
+        return false;
+    // Only the bot of this hostage (the others guard)
+    if (hostageBots[index] != playerIndex)
         return false;
 
     // Same as planting the bomb: the bot stops (ai.c doesn't move it)

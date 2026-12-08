@@ -602,31 +602,29 @@ void GunSwitch(int shooterPlayerIndex1)
         finishParty();
     }
 
-    //Relode
-    AllPlayers[shooterPlayerIndex1].AllAmmoMagazine[0].AmmoCount = 0;
-    startReloadGun(shooterPlayerIndex1);
-
     // Set the gun in the inventory
     AllPlayers[shooterPlayerIndex1].AllGunsInInventory[1] = AllPlayers[shooterPlayerIndex1].AllGunsInInventory[1] + 1;
     AllPlayers[shooterPlayerIndex1].currentGunInInventory = 1;
 
-    // Reset new gun ammo
+    // Reset new gun ammo (spare ammo)
     ResetGunsAmmo(shooterPlayerIndex1);
 
-    // Player of a local multiplayer game (NiFi): the new gun has an empty
-    // magazine, the client reloads it (like with the online server, see the
-    // AMMO message) and sends RELOADED
-    if (shooterPlayerIndex1 != 0 && !AllPlayers[shooterPlayerIndex1].isAi)
-    {
-        AllPlayers[shooterPlayerIndex1].isReloading = false;
-        AllPlayers[shooterPlayerIndex1].AllAmmoMagazine[0].AmmoCount = 0;
-    }
+    // The new gun has an empty magazine and is reloaded (like with the online
+    // server, see the AMMO message). Before, the reload was started on the old
+    // gun, then the magazine of the new gun was filled: reload with a full
+    // magazine. A player of a local multiplayer game (NiFi) reloads it on his
+    // console and sends RELOADED.
+    AllPlayers[shooterPlayerIndex1].isReloading = false;
+    AllPlayers[shooterPlayerIndex1].AllAmmoMagazine[0].AmmoCount = 0;
 
     // Set the gun texture at screen
     if (shooterPlayerIndex1 == 0)
     {
         UpdateGunTexture();
     }
+
+    if (shooterPlayerIndex1 == 0 || AllPlayers[shooterPlayerIndex1].isAi)
+        startReloadGun(shooterPlayerIndex1);
 }
 
 /**
