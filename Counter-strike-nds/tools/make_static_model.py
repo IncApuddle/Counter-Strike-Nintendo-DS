@@ -2,7 +2,7 @@
 """Static model in a pose (for example the hostage) from an OBJ exported from
 Blender, in the same coordinates as the animated player model (gign.dsm).
 
-    python3 tools/make_static_model.py assets/hostage/hostage.obj data/obj_Hostage.bin
+    python3 tools/make_static_model.py assets/hostage/hostage.obj nitrofs/data/obj_Hostage.bin
 
 Blender export (File > Export > Wavefront OBJ):
     - the same scene scale as the player model (the OBJ is in the units of the

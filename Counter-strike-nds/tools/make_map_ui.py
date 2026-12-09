@@ -2,7 +2,7 @@
 """Convert the minimap images (8 bpp BMP, at most 16 colors) into raw 16 colors
 textures.
 
-The game copies data/MapUI_*.bin directly into VRAM, without a conversion
+The game copies nitrofs/data/MapUI_*.bin directly into VRAM, without a conversion
 buffer in RAM (online the conversion could fail: white minimap on Mirage).
 
 Format of the .bin files (little endian):
@@ -68,6 +68,7 @@ def convert(bmp_path, bin_path):
             else:
                 pixels[y * (texwidth // 2) + (x >> 1)] |= index
 
+    os.makedirs(os.path.dirname(bin_path), exist_ok=True)
     with open(bin_path, "wb") as f:
         f.write(struct.pack("<HHHH", width, height, texwidth, 0))
         f.write(palette)
@@ -77,4 +78,4 @@ def convert(bmp_path, bin_path):
 
 for name in NAMES:
     convert(os.path.join(ROOT, "tools", "map_ui", name + ".bmp"),
-            os.path.join(ROOT, "data", name + ".bin"))
+            os.path.join(ROOT, "nitrofs", "data", name + ".bin"))

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Convert the map texture atlases (8 bpp BMP, 256x256) into raw textures.
 
-The game loads data/texMap_*.bin directly into VRAM, without a conversion
+The game loads nitrofs/data/texMap_*.bin directly into VRAM, without a conversion
 buffer in RAM (the conversion failed when there wasn't enough free RAM, like
 online after another map: white map).
 
@@ -56,6 +56,7 @@ def convert(bmp_path, bin_path):
         row = data[offset + src_y * stride: offset + src_y * stride + width]
         pixels += row
 
+    os.makedirs(os.path.dirname(bin_path), exist_ok=True)
     with open(bin_path, "wb") as f:
         f.write(palette)
         f.write(pixels)
@@ -64,4 +65,4 @@ def convert(bmp_path, bin_path):
 
 for name in NAMES:
     convert(os.path.join(ROOT, "tools", "map_textures", name + ".bmp"),
-            os.path.join(ROOT, "data", name + ".bin"))
+            os.path.join(ROOT, "nitrofs", "data", name + ".bin"))

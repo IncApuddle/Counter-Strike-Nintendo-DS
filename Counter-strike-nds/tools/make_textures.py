@@ -41,6 +41,25 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
+# Big images shown only some times (guns, shop, map selection, hostage):
+# nitrofs/data, loaded from the file when they are shown (see
+# source/engine/cs_files.h). The others stay in data/ (always in the RAM).
+NITRO_DATA = os.path.join(ROOT, "nitrofs", "data")
+NITRO_PREFIXES = ("tex_map_image_",)
+NITRO_NAMES = {
+    "knifect", "glock18", "uspsilencer", "p228", "deagle", "elite", "fivesevent",
+    "m3super90", "xm1014", "m249", "mac10", "tmp", "mp5", "ump45", "p90", "famas",
+    "galil", "ak47", "scout", "m4a1", "aug", "sg552", "sg550", "awp", "g3sg1",
+    "fraggrenade", "smokegrenade", "flashthrowed", "c4", "defuser", "kevlar",
+    "kevlar_helmet", "tex_Hostage",
+}
+
+
+def output_path(name):
+    if name in NITRO_NAMES or name.startswith(NITRO_PREFIXES):
+        os.makedirs(NITRO_DATA, exist_ok=True)
+        return os.path.join(NITRO_DATA, name + ".bin")
+    return os.path.join(DATA, name + ".bin")
 SRC = os.path.join(ROOT, "tools", "textures")
 SKIP = {"text_bmp"}  # Made by tools/make_font.py (it patches the BMP)
 
@@ -142,7 +161,7 @@ def main():
         raw = open(src, "rb").read()
         w, h, palette, pixels = read_bmp(raw, name)
         data, bpp, texwidth = make_cstx(w, h, palette, pixels)
-        open(os.path.join(DATA, name + ".bin"), "wb").write(data)
+        open(output_path(name), "wb").write(data)
         before += len(raw)
         after += len(data)
         print(f"{name:26s} {w:3d}x{h:<3d} -> {texwidth:3d}x{h:<3d} "
