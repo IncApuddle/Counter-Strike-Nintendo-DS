@@ -13,6 +13,16 @@
 #include "data/ai_data.h"
 #include "camera.h"
 #include "draw3d.h"
+#include "cs_files.h"
+
+// Images in nitrofs/data (loaded when they are shown, see cs_files.h)
+static const CS_TextureFile texFile_tex_map_image_dust2 = CS_TEXTURE_FILE_INIT("tex_map_image_dust2.bin");
+static const CS_TextureFile texFile_tex_map_image_tutorial = CS_TEXTURE_FILE_INIT("tex_map_image_tutorial.bin");
+static const CS_TextureFile texFile_tex_map_image_dust2_2x2 = CS_TEXTURE_FILE_INIT("tex_map_image_dust2_2x2.bin");
+static const CS_TextureFile texFile_tex_map_image_aim = CS_TEXTURE_FILE_INIT("tex_map_image_aim.bin");
+static const CS_TextureFile texFile_tex_map_image_2000 = CS_TEXTURE_FILE_INIT("tex_map_image_2000.bin");
+static const CS_TextureFile texFile_tex_map_image_fysnow = CS_TEXTURE_FILE_INIT("tex_map_image_fysnow.bin");
+static const CS_TextureFile texFile_tex_map_image_mirage = CS_TEXTURE_FILE_INIT("tex_map_image_mirage.bin");
 
 // Maps data
 Map allMaps[MAP_COUNT];
@@ -125,14 +135,14 @@ void LoadMap(int mapToLoad)
  */
 void LoadMapTextures()
 {
-    allMaps[DUST2].image = (void *)tex_map_image_dust2_bin;
-    allMaps[TUTORIAL].image = (void *)tex_map_image_tutorial_bin;
-    allMaps[DUST2_2x2].image = (void *)tex_map_image_dust2_2x2_bin;
-    allMaps[AIM_MAP].image = (void *)tex_map_image_aim_bin;
-    allMaps[B2000].image = (void *)tex_map_image_2000_bin;
-    allMaps[FYSNOW].image = (void *)tex_map_image_fysnow_bin;
-    allMaps[MIRAGE].image = (void *)tex_map_image_mirage_bin;
-    allMaps[DUST2_HOSTAGE].image = (void *)tex_map_image_dust2_bin;
+    allMaps[DUST2].image = (void *)&texFile_tex_map_image_dust2;
+    allMaps[TUTORIAL].image = (void *)&texFile_tex_map_image_tutorial;
+    allMaps[DUST2_2x2].image = (void *)&texFile_tex_map_image_dust2_2x2;
+    allMaps[AIM_MAP].image = (void *)&texFile_tex_map_image_aim;
+    allMaps[B2000].image = (void *)&texFile_tex_map_image_2000;
+    allMaps[FYSNOW].image = (void *)&texFile_tex_map_image_fysnow;
+    allMaps[MIRAGE].image = (void *)&texFile_tex_map_image_mirage;
+    allMaps[DUST2_HOSTAGE].image = (void *)&texFile_tex_map_image_dust2;
 
     // allMaps[DUST2].MapImage = (void *)tex_Dust2_bin;
     // allMaps[AIM_MAP].MapImage = (void *)tex_General_Map_bin;
@@ -410,6 +420,28 @@ void AddAllSpawnPoints()
 }
 
 /**
+ * @brief Load a part of a map from nitrofs/data. The mesh is freed when the
+ * model is deleted (UnLoadMap()). Before, the models of all the maps were in
+ * the RAM all the time.
+ *
+ * @param model Model of the part
+ * @param name File name
+ */
+static void loadMapMesh(NE_Model *model, const char *name)
+{
+    void *mesh = CS_FileLoad(name, NULL);
+    if (mesh == NULL)
+    {
+        char logText[64];
+        snprintf(logText, sizeof(logText), "map: can't load %s", name);
+        bootLog(logText);
+        return;
+    }
+    NE_ModelLoadStaticMesh(model, mesh);
+    NE_ModelFreeMeshWhenDeleted(model);
+}
+
+/**
  * @brief Load map models
  *
  * @param mapToLoad
@@ -544,53 +576,53 @@ void loadMapModels(int mapToLoad)
     // Set for each map parts, the model and the position
     if (mapData == DUST2)
     {
-        NE_ModelLoadStaticMesh(map->models[0].Model, (u32 *)m_Dust2Part0_bin);
-        NE_ModelLoadStaticMesh(map->models[1].Model, (u32 *)m_Dust2Part1_bin);
-        NE_ModelLoadStaticMesh(map->models[2].Model, (u32 *)m_Dust2Part2_bin);
-        NE_ModelLoadStaticMesh(map->models[3].Model, (u32 *)m_Dust2Part3_bin);
-        NE_ModelLoadStaticMesh(map->models[4].Model, (u32 *)m_Dust2Part4_bin);
-        NE_ModelLoadStaticMesh(map->models[5].Model, (u32 *)m_Dust2Part5_bin);
-        NE_ModelLoadStaticMesh(map->models[6].Model, (u32 *)m_Dust2Part6_bin);
+        loadMapMesh(map->models[0].Model, "m_Dust2Part0.bin");
+        loadMapMesh(map->models[1].Model, "m_Dust2Part1.bin");
+        loadMapMesh(map->models[2].Model, "m_Dust2Part2.bin");
+        loadMapMesh(map->models[3].Model, "m_Dust2Part3.bin");
+        loadMapMesh(map->models[4].Model, "m_Dust2Part4.bin");
+        loadMapMesh(map->models[5].Model, "m_Dust2Part5.bin");
+        loadMapMesh(map->models[6].Model, "m_Dust2Part6.bin");
     }
     else if (mapToLoad == TUTORIAL)
     {
-        NE_ModelLoadStaticMesh(map->models[0].Model, (u32 *)m_tutorialMap_bin);
-        // NE_ModelLoadStaticMesh(map->models[0].Model, (u32 *)m_tutorialMapUnShadowed_3ds_bin);
+        loadMapMesh(map->models[0].Model, "m_tutorialMap.bin");
+        // loadMapMesh(map->models[0].Model, "m_tutorialMapUnShadowed_3ds.bin");
         // map->models[0].shadowed = false;
-        // NE_ModelLoadStaticMesh(map->models[1].Model, (u32 *)m_tutorialMapShadowed_3ds_bin);
+        // loadMapMesh(map->models[1].Model, "m_tutorialMapShadowed_3ds.bin");
         // map->models[1].shadowed = true;
     }
     else if (mapToLoad == DUST2_2x2)
     {
-        NE_ModelLoadStaticMesh(map->models[0].Model, (u32 *)m_Dust2_2x2Part3_bin);
-        NE_ModelLoadStaticMesh(map->models[1].Model, (u32 *)m_Dust2_2x2Part4_bin);
-        NE_ModelLoadStaticMesh(map->models[2].Model, (u32 *)m_Dust2Part5_bin);
-        NE_ModelLoadStaticMesh(map->models[3].Model, (u32 *)m_Dust2Part6_bin);
+        loadMapMesh(map->models[0].Model, "m_Dust2_2x2Part3.bin");
+        loadMapMesh(map->models[1].Model, "m_Dust2_2x2Part4.bin");
+        loadMapMesh(map->models[2].Model, "m_Dust2Part5.bin");
+        loadMapMesh(map->models[3].Model, "m_Dust2Part6.bin");
     }
     else if (mapToLoad == AIM_MAP)
     {
-        NE_ModelLoadStaticMesh(map->models[0].Model, (u32 *)m_Aim_MapPart0_bin);
-        NE_ModelLoadStaticMesh(map->models[1].Model, (u32 *)m_Aim_MapPart1_bin);
-        NE_ModelLoadStaticMesh(map->models[2].Model, (u32 *)m_Aim_MapPart2_bin);
+        loadMapMesh(map->models[0].Model, "m_Aim_MapPart0.bin");
+        loadMapMesh(map->models[1].Model, "m_Aim_MapPart1.bin");
+        loadMapMesh(map->models[2].Model, "m_Aim_MapPart2.bin");
     }
     else if (mapToLoad == B2000)
     {
-        NE_ModelLoadStaticMesh(map->models[0].Model, (u32 *)m_2000Part0_bin);
-        NE_ModelLoadStaticMesh(map->models[1].Model, (u32 *)m_2000Part1_bin);
+        loadMapMesh(map->models[0].Model, "m_2000Part0.bin");
+        loadMapMesh(map->models[1].Model, "m_2000Part1.bin");
     }
     else if (mapToLoad == FYSNOW)
     {
-        NE_ModelLoadStaticMesh(map->models[0].Model, (u32 *)m_FySnowPart0_bin);
-        NE_ModelLoadStaticMesh(map->models[1].Model, (u32 *)m_FySnowPart1_bin);
+        loadMapMesh(map->models[0].Model, "m_FySnowPart0.bin");
+        loadMapMesh(map->models[1].Model, "m_FySnowPart1.bin");
     }
     else if (mapToLoad == MIRAGE)
     {
-        NE_ModelLoadStaticMesh(map->models[0].Model, (u32 *)m_MiragePart0_bin);
-        NE_ModelLoadStaticMesh(map->models[1].Model, (u32 *)m_MiragePart1_bin);
-        NE_ModelLoadStaticMesh(map->models[2].Model, (u32 *)m_MiragePart2_bin);
-        NE_ModelLoadStaticMesh(map->models[3].Model, (u32 *)m_MiragePart3_bin);
-        NE_ModelLoadStaticMesh(map->models[4].Model, (u32 *)m_MiragePart4_bin);
-        NE_ModelLoadStaticMesh(map->models[5].Model, (u32 *)m_MiragePart5_bin);
+        loadMapMesh(map->models[0].Model, "m_MiragePart0.bin");
+        loadMapMesh(map->models[1].Model, "m_MiragePart1.bin");
+        loadMapMesh(map->models[2].Model, "m_MiragePart2.bin");
+        loadMapMesh(map->models[3].Model, "m_MiragePart3.bin");
+        loadMapMesh(map->models[4].Model, "m_MiragePart4.bin");
+        loadMapMesh(map->models[5].Model, "m_MiragePart5.bin");
     }
 }
 
@@ -606,12 +638,12 @@ void TextureToLoad(int TextureNumb)
 	// online after another map (like Fy_Snow then Mirage): white map.
 	if(TextureNumb == 1)
 	{
-        CS_MaterialTexLoadRaw256(GroundMaterial, Palettes[1], (void *)texMap_Dust2_bin, 1);
+        CS_MaterialTexLoadRaw256File(GroundMaterial, Palettes[1], "texMap_Dust2.bin", 1);
 		CurrentTexture = 1;
 	}
 	else if(TextureNumb == 2)
 	{
-        CS_MaterialTexLoadRaw256(GroundMaterial, Palettes[1], (void *)texMap_General_Map_bin, 1);
+        CS_MaterialTexLoadRaw256File(GroundMaterial, Palettes[1], "texMap_General_Map.bin", 1);
 		CurrentTexture = 2;
 	}
 }

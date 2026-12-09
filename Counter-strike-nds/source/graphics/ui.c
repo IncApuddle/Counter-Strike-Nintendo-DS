@@ -545,11 +545,11 @@ void ChangeShopElement(int Left)
 
     // Update the texture (loaded during the vertical blank, no blinking)
     if (ShopCategory < EQUIPMENT)
-        CS_TextureLoadDeferred(&BottomScreenSpritesMaterials[6], &Palettes[10], AllGuns[Selected].texture, 1);
+        CS_TextureLoadDeferredBottom(&BottomScreenSpritesMaterials[6], &Palettes[10], AllGuns[Selected].texture, 1);
     else if (ShopCategory == GRENADES)
-        CS_TextureLoadDeferred(&BottomScreenSpritesMaterials[6], &Palettes[10], GetAllGrenades()[Selected - GunCount].texture, 1);
+        CS_TextureLoadDeferredBottom(&BottomScreenSpritesMaterials[6], &Palettes[10], GetAllGrenades()[Selected - GunCount].texture, 1);
     else if (ShopCategory == EQUIPMENT)
-        CS_TextureLoadDeferred(&BottomScreenSpritesMaterials[6], &Palettes[10], allEquipments[Selected - GunCount - shopGrenadeCount].texture, 1);
+        CS_TextureLoadDeferredBottom(&BottomScreenSpritesMaterials[6], &Palettes[10], allEquipments[Selected - GunCount - shopGrenadeCount].texture, 1);
 
     SetSelectedGunShop(Selected);
 
@@ -592,7 +592,7 @@ void ChangeMap(int Left)
     MapImgToLoad = currentSelectionMap;
 
     // Update texture (loaded during the vertical blank, no blinking)
-    CS_TextureLoadDeferred(&BottomScreenSpritesMaterials[6], &Palettes[10], allMaps[currentSelectionMap].image, 1);
+    CS_TextureLoadDeferredBottom(&BottomScreenSpritesMaterials[6], &Palettes[10], allMaps[currentSelectionMap].image, 1);
 }
 
 void setQuitButton(bool value)
@@ -875,6 +875,43 @@ void drawKeyboardInput()
                      9, 12,   // Coordinates x(column), y(row)
                      NE_White, // Color
                      ChengedIP);
+    }
+}
+
+/**
+ * @brief Draw the signal of the local game (4 bars, like the DS menu)
+ *
+ * Only 2D quads (no texture): 5 to 9 quads per frame.
+ */
+static void drawLocalSignal(void)
+{
+    int bars = localSignalBars();
+    if (bars < 0)
+        return;
+
+    const int right = 254;
+    const int bottom = 11;
+    const int barWidth = 3;
+    const int gap = 1;
+    const int left = right - 4 * barWidth - 3 * gap;
+
+    // Background
+    NE_PolyFormat(13, 0, NE_LIGHT_0, NE_CULL_BACK, NE_MODULATION);
+    NE_2DDrawQuad(left - 2, 0, right + 1, bottom + 2, 1, RGB15(3, 3, 3));
+    NE_PolyFormat(31, 0, NE_LIGHT_0, NE_CULL_BACK, NE_MODULATION);
+
+    for (int i = 0; i < 4; i++)
+    {
+        int x = left + i * (barWidth + gap);
+        int height = 3 + i * 2; // 3, 5, 7, 9
+        u32 color;
+        if (bars == 0)
+            color = (i == 0) ? RGB15(31, 0, 0) : RGB15(8, 2, 2); // No signal
+        else if (i < bars)
+            color = RGB15(31, 31, 31);
+        else
+            color = RGB15(8, 8, 8);
+        NE_2DDrawQuad(x, bottom - height, x + barWidth, bottom, 1, color);
     }
 }
 
@@ -1176,6 +1213,9 @@ void drawTopScreenUI()
                          NE_White, // Color
                          PING);
         }
+
+        // Signal of the local game (antenna, top right corner)
+        drawLocalSignal();
 
         // Show event text
         if (textToShowTimer > 0)
@@ -1959,20 +1999,20 @@ void initShopMenu()
     if (ShopCategory < EQUIPMENT)
     {
         if (selected >= 0 && selected < GunCount)
-            CS_TextureLoadDeferred(&BottomScreenSpritesMaterials[6], &Palettes[10], AllGuns[selected].texture, 1);
+            CS_TextureLoadDeferredBottom(&BottomScreenSpritesMaterials[6], &Palettes[10], AllGuns[selected].texture, 1);
     }
     else if (ShopCategory == GRENADES)
     {
         int index = selected - GunCount;
         if (index >= 0 && index < shopGrenadeCount)
-            CS_TextureLoadDeferred(&BottomScreenSpritesMaterials[6], &Palettes[10], GetAllGrenades()[index].texture, 1);
+            CS_TextureLoadDeferredBottom(&BottomScreenSpritesMaterials[6], &Palettes[10], GetAllGrenades()[index].texture, 1);
     }
     else if (ShopCategory == EQUIPMENT)
     {
         // This used the grenades array instead of the equipment array
         int index = selected - GunCount - shopGrenadeCount;
         if (index >= 0 && index < equipementCount)
-            CS_TextureLoadDeferred(&BottomScreenSpritesMaterials[6], &Palettes[10], allEquipments[index].texture, 1);
+            CS_TextureLoadDeferredBottom(&BottomScreenSpritesMaterials[6], &Palettes[10], allEquipments[index].texture, 1);
     }
     setQuitButton(true);
 
@@ -2033,8 +2073,8 @@ void initControllerMenu()
     // Loaded during the vertical blank (no blinking)
     // Own palettes: Palettes[15] is the palette of the player shadow, it must
     // not be replaced here.
-    CS_TextureLoadDeferred(&BottomScreenSpritesMaterials[7], &controllerJumpPalette, (void *)JumpArrow_bin, 1);
-    CS_TextureLoadDeferred(&BottomScreenSpritesMaterials[8], &controllerReloadPalette, (void *)reload_bin, 1);
+    CS_TextureLoadDeferredBottom(&BottomScreenSpritesMaterials[7], &controllerJumpPalette, (void *)JumpArrow_bin, 1);
+    CS_TextureLoadDeferredBottom(&BottomScreenSpritesMaterials[8], &controllerReloadPalette, (void *)reload_bin, 1);
 
     int buttonXPosition = 2;
     int mapButtonXPosition = 2;
@@ -2606,7 +2646,7 @@ void initSelectionMapImageMenu()
     setQuitButton(true);
 
     // Loaded during the vertical blank (no blinking)
-    CS_TextureLoadDeferred(&BottomScreenSpritesMaterials[6], &Palettes[10], allMaps[currentSelectionMap].image, 1);
+    CS_TextureLoadDeferredBottom(&BottomScreenSpritesMaterials[6], &Palettes[10], allMaps[currentSelectionMap].image, 1);
 
     // Set change controls button
     AllButtons[0].xPos = 35;
@@ -3153,7 +3193,21 @@ void drawQuitMenu()
 void drawShopMenu()
 {
     NE_2DDrawQuad(160, 26, 255, 144, 1, RGB15(4, 4, 4));                                   // Draw gun details background
-    CS_2DDrawTexturedQuad(26, 26, 118 + 26, 118 + 26, 1, BottomScreenSpritesMaterials[6]); // Draw gun
+    // Draw gun: real size x1.25 (96x96 -> 120x120), centered in the old
+    // 118x118 area (26..144). Before, the images were stretched to 118x118
+    // (x1.23: the wider pixels were placed irregularly), now one pixel out of
+    // 4 is wider.
+    NE_Material *gunMaterial = BottomScreenSpritesMaterials[6];
+    if (gunMaterial != NULL && gunMaterial->texindex != NE_NO_TEXTURE)
+    {
+        int gunWidth, gunHeight;
+        CS_TextureGetRealSize(gunMaterial, &gunWidth, &gunHeight);
+        gunWidth = gunWidth * 5 / 4;
+        gunHeight = gunHeight * 5 / 4;
+        int gunX = 85 - gunWidth / 2;
+        int gunY = 85 - gunHeight / 2;
+        CS_2DDrawTexturedQuad(gunX, gunY, gunX + gunWidth, gunY + gunHeight, 1, gunMaterial);
+    }
 
     // Title
     TextPrint(0,        // Font slot

@@ -11,6 +11,8 @@
 #include <string.h>
 
 #include "cs_compat.h"
+#include "cs_files.h"
+#include "main.h"
 
 // Real size (before the padding to a power of 2) of the loaded textures. An
 // entry is removed when its material is deleted (CS_TextureForgetSize()), so
@@ -111,6 +113,109 @@ static int cs_texture_prepare_raw(CS_PreparedTexture *out, const void *pointer)
 static int cs_texture_prepare(CS_PreparedTexture *out, const void *pointer,
                               bool for_vblank);
 
+static bool cs_texture_is_file(const void *pointer)
+{
+    uintptr_t addr = (uintptr_t)pointer;
+    if (addr < 0x02000000 || addr >= 0x03000000)
+        return false;
+    const u8 *p = pointer;
+    return p[0] == 'C' && p[1] == 'S' && p[2] == 'T' && p[3] == 'F';
+}
+
+// CSTX texture in a file (nitrofs/data): the header and the palette are read,
+// the padded buffer is allocated. Returns the file, positioned at the first
+// row (the rows are read directly at their place in the buffer: no other
+// buffer), NULL on error.
+static FILE *cs_texture_file_begin(CS_PreparedTexture *out, const CS_TextureFile *texFile,
+                                   int *stride, int *rowbytes)
+{
+    FILE *file = CS_FileOpen(texFile->name);
+    if (file == NULL)
+        return NULL;
+
+    u8 header[16];
+    if (fread(header, 1, sizeof(header), file) != sizeof(header) || !CS_TextureIsRaw(header))
+    {
+        NE_DebugPrint("Invalid texture file");
+        fclose(file);
+        return NULL;
+    }
+
+    // Same checks as cs_texture_prepare_raw()
+    const u16 *values = (const u16 *)(header + 4);
+    int sizex = values[0];
+    int sizey = values[1];
+    int texwidth = values[2];
+    int bpp = values[3];
+    int ncolors = values[4];
+    *stride = values[5];
+    *rowbytes = (bpp == 4) ? texwidth / 2 : texwidth;
+    int minstride = (bpp == 4) ? (sizex + 1) / 2 : sizex;
+    if (*stride < minstride || *stride > *rowbytes || (*stride & 1) || sizex <= 0 || sizey <= 0 ||
+        sizex > 1024 || sizey > 1024 || texwidth < sizex || texwidth < 8 || (texwidth & (texwidth - 1)) ||
+        (bpp != 4 && bpp != 8) || ncolors <= 0 || ncolors > (1 << bpp))
+    {
+        NE_DebugPrint("Invalid texture file");
+        fclose(file);
+        return NULL;
+    }
+
+    u16 *palette = malloc(ncolors * sizeof(u16));
+    u8 *buffer = calloc(*rowbytes * sizey, 1);
+    if (palette == NULL || buffer == NULL ||
+        fread(palette, sizeof(u16), ncolors, file) != (size_t)ncolors)
+    {
+        NE_DebugPrint("Texture file: no memory or too short");
+        free(palette);
+        free(buffer);
+        fclose(file);
+        return NULL;
+    }
+
+    out->buffer = buffer;
+    out->palette = palette;
+    out->texwidth = texwidth;
+    out->width = sizex;
+    out->height = sizey;
+    out->numcolors = ncolors;
+    out->format = (bpp == 4) ? NE_PAL16 : NE_PAL256;
+    out->stride = 0;
+    out->owned = true; // buffer and palette freed by CS_TextureFreePrepared()
+    out->owned_buffer = false;
+    return file;
+}
+
+// Read rows of a texture file (from the row firstRow), false on error
+static bool cs_texture_file_read_rows(FILE *file, CS_PreparedTexture *out, int stride, int rowbytes,
+                                      int firstRow, int rowCount)
+{
+    for (int y = firstRow; y < firstRow + rowCount; y++)
+    {
+        if (fread(out->buffer + y * rowbytes, 1, stride, file) != (size_t)stride)
+            return false;
+    }
+    return true;
+}
+
+// Texture file read at once (textures loaded now)
+static int cs_texture_prepare_file(CS_PreparedTexture *out, const CS_TextureFile *texFile)
+{
+    int stride, rowbytes;
+    FILE *file = cs_texture_file_begin(out, texFile, &stride, &rowbytes);
+    if (file == NULL)
+        return 0;
+
+    bool ok = cs_texture_file_read_rows(file, out, stride, rowbytes, 0, out->height);
+    fclose(file);
+    if (!ok)
+    {
+        NE_DebugPrint("Texture file too short");
+        CS_TextureFreePrepared(out);
+        return 0;
+    }
+    return 1;
+}
+
 // For CS_MaterialTexLoadPrepared() during the vertical blank: everything must
 // be ready for a single copy to VRAM (there is only time for one copy before
 // the 3D engine starts drawing the next frame), so a CSTX texture with rows
@@ -168,6 +273,9 @@ static int cs_texture_prepare(CS_PreparedTexture *out, const void *pointer,
         NE_DebugPrint("Invalid BMP pointer");
         return 0;
     }
+
+    if (cs_texture_is_file(pointer))
+        return cs_texture_prepare_file(out, pointer);
 
     if (CS_TextureIsRaw(pointer))
     {
@@ -395,7 +503,7 @@ int CS_MaterialTexLoadBMPCompact(NE_Material *tex, NE_Palette *pal,
         return 0;
 
     // Ready textures are already in the smallest format
-    if (CS_TextureIsRaw(pointer))
+    if (CS_TextureIsRaw(pointer) || cs_texture_is_file(pointer))
         return CS_MaterialTexLoadBMPtoRGB256(tex, pal, pointer, transpcolor);
 
     const NE_BMPHeader *header = pointer;
@@ -588,7 +696,35 @@ static struct {
     NE_Palette **pal;
     bool transpcolor;
     CS_PreparedTexture prepared;
+    // Texture file read a bit every frame (reading 10 KB at once from the
+    // card took more than a frame: the screens blinked)
+    FILE *file;
+    // Texture file to open (opened when the files are read, not when the
+    // texture is queued: that happens before the screens are swapped)
+    const void *fileToOpen;
+    // The texture file isn't read completely yet
+    bool loading;
+    int rowsRead;
+    int stride;
+    int rowbytes;
+    // Texture of the bottom screen (see CS_TextureLoadDeferredBottom())
+    bool bottom;
 } cs_deferred[CS_MAX_DEFERRED_TEXTURES];
+
+// Set by CS_TextureLoadDeferredBottom() for the next queued texture
+static bool cs_next_bottom = false;
+
+// Bytes of texture files read per frame (all the textures)
+#define CS_FILE_READ_PER_FRAME 2048
+
+static void cs_deferred_close(int i)
+{
+    if (cs_deferred[i].file != NULL)
+    {
+        fclose(cs_deferred[i].file);
+        cs_deferred[i].file = NULL;
+    }
+}
 
 void CS_TextureCancelDeferred(NE_Material **mat)
 {
@@ -596,6 +732,7 @@ void CS_TextureCancelDeferred(NE_Material **mat)
     {
         if (cs_deferred[i].used && cs_deferred[i].mat == mat)
         {
+            cs_deferred_close(i);
             CS_TextureFreePrepared(&cs_deferred[i].prepared);
             cs_deferred[i].used = false;
         }
@@ -639,9 +776,45 @@ int CS_TextureLoadDeferred(NE_Material **mat, NE_Palette **pal,
         }
     }
 
+    // Texture file: opened and read a bit every frame by
+    // CS_TextureReadFiles(), nothing is read now
+    if (cs_texture_is_file(bmp) && slot != -1)
+    {
+        if (*mat == NULL)
+            *mat = NE_MaterialCreate();
+
+        CS_PreparedTexture empty = { 0 };
+        cs_deferred[slot].used = true;
+        cs_deferred[slot].mat = mat;
+        cs_deferred[slot].pal = pal;
+        cs_deferred[slot].transpcolor = transpcolor;
+        cs_deferred[slot].prepared = empty;
+        cs_deferred[slot].file = NULL;
+        cs_deferred[slot].fileToOpen = bmp;
+        cs_deferred[slot].loading = true;
+        cs_deferred[slot].rowsRead = 0;
+        cs_deferred[slot].bottom = cs_next_bottom;
+        return 1;
+    }
+
     CS_PreparedTexture prepared;
     if (!CS_TexturePrepareBMP(&prepared, bmp))
-        return 0;
+    {
+        // Not enough memory for the padded copy (the RAM is full or cut in
+        // small pieces, like on Mirage): a ready texture is loaded now from
+        // its data, without buffer (the rows are padded in VRAM). It may
+        // blink once, but the right texture is shown (before: the old gun
+        // stayed on screen).
+        if (!CS_TextureIsRaw(bmp) || !cs_texture_prepare(&prepared, bmp, false))
+        {
+            NE_DebugPrint("Deferred texture: can't prepare");
+            return 0;
+        }
+        NE_DebugPrint("Deferred texture: no memory, loaded now");
+        cs_texture_replace(mat, pal, &prepared, transpcolor);
+        CS_TextureFreePrepared(&prepared);
+        return 1;
+    }
 
     if (slot == -1)
     {
@@ -660,17 +833,22 @@ int CS_TextureLoadDeferred(NE_Material **mat, NE_Palette **pal,
     cs_deferred[slot].pal = pal;
     cs_deferred[slot].transpcolor = transpcolor;
     cs_deferred[slot].prepared = prepared;
+    cs_deferred[slot].file = NULL;
+    cs_deferred[slot].fileToOpen = NULL;
+    cs_deferred[slot].loading = false;
+    cs_deferred[slot].bottom = cs_next_bottom;
     return 1;
 }
 
-void CS_TextureApplyDeferred(void)
+static void cs_texture_apply_ready(void)
 {
     // Frames waited for a good moment to load the textures
     static int waitedFrames = 0;
 
     for (int i = 0; i < CS_MAX_DEFERRED_TEXTURES; i++)
     {
-        if (!cs_deferred[i].used)
+        // Not used, or file not read yet
+        if (!cs_deferred[i].used || cs_deferred[i].loading)
             continue;
 
         // The 3D engine starts drawing the next frame at line 214. If the frame
@@ -689,11 +867,106 @@ void CS_TextureApplyDeferred(void)
         NE_Material **mat = cs_deferred[i].mat;
         NE_Palette **pal = cs_deferred[i].pal;
         bool transpcolor = cs_deferred[i].transpcolor;
+        bool bottom = cs_deferred[i].bottom;
         cs_deferred[i].used = false;
 
         cs_texture_replace(mat, pal, &prepared, transpcolor);
         CS_TextureFreePrepared(&prepared);
+
+        // Bottom screen texture: draw the bottom screen a few more frames to
+        // show it (see CS_TextureApplyDeferred())
+        if (bottom && UpdateBottomScreenFrameCount < 4)
+            SetUpdateBottomScreenOneFrame(4);
     }
+}
+
+// Read the texture files a bit. Called after the scene is sent to the 3D
+// engine (see CS_TextureReadFiles() in cs_compat.h).
+void CS_TextureReadFiles(void)
+{
+    int budget = CS_FILE_READ_PER_FRAME;
+    for (int i = 0; i < CS_MAX_DEFERRED_TEXTURES && budget > 0; i++)
+    {
+        if (!cs_deferred[i].used || !cs_deferred[i].loading)
+            continue;
+
+        CS_PreparedTexture *prepared = &cs_deferred[i].prepared;
+
+        // Open the file and read the header and the palette
+        if (cs_deferred[i].file == NULL)
+        {
+            int stride, rowbytes;
+            FILE *file = cs_texture_file_begin(prepared, cs_deferred[i].fileToOpen, &stride, &rowbytes);
+            if (file == NULL)
+            {
+                cs_deferred[i].used = false;
+                continue;
+            }
+            cs_deferred[i].file = file;
+            cs_deferred[i].stride = stride;
+            cs_deferred[i].rowbytes = rowbytes;
+            cs_deferred[i].rowsRead = 0;
+            budget -= 16 + prepared->numcolors * 2;
+            if (budget <= 0)
+                break;
+        }
+
+        int rows = budget / cs_deferred[i].stride;
+        if (rows < 1)
+            rows = 1;
+        if (rows > prepared->height - cs_deferred[i].rowsRead)
+            rows = prepared->height - cs_deferred[i].rowsRead;
+
+        if (!cs_texture_file_read_rows(cs_deferred[i].file, prepared, cs_deferred[i].stride,
+                                       cs_deferred[i].rowbytes, cs_deferred[i].rowsRead, rows))
+        {
+            NE_DebugPrint("Texture file too short");
+            cs_deferred_close(i);
+            CS_TextureFreePrepared(prepared);
+            cs_deferred[i].used = false;
+            continue;
+        }
+        cs_deferred[i].rowsRead += rows;
+        budget -= rows * cs_deferred[i].stride;
+
+        // Complete: copied to VRAM at the next vertical blank
+        if (cs_deferred[i].rowsRead >= prepared->height)
+        {
+            cs_deferred_close(i);
+            cs_deferred[i].loading = false;
+        }
+    }
+}
+
+void CS_TextureApplyDeferred(void)
+{
+    // Only the copies to VRAM here: they must be done at the start of the
+    // vertical blank. The files are read by CS_TextureReadFiles().
+    cs_texture_apply_ready();
+
+    // While a bottom screen texture is read, the bottom screen is kept being
+    // drawn. Each time the game goes from drawing only the top screen to
+    // drawing both screens, a frame of garbage can be seen. Before, the
+    // bottom screen stopped being drawn before the image was read, and it was
+    // drawn again when it was ready: twice the garbage.
+    for (int i = 0; i < CS_MAX_DEFERRED_TEXTURES; i++)
+    {
+        if (cs_deferred[i].used && cs_deferred[i].bottom)
+        {
+            if (UpdateBottomScreenFrameCount < 2)
+                SetUpdateBottomScreenOneFrame(2);
+            break;
+        }
+    }
+}
+
+int CS_TextureLoadDeferredBottom(NE_Material **mat, NE_Palette **pal,
+                                 const void *bmp, bool transpcolor)
+{
+    cs_next_bottom = true;
+    int ret = CS_TextureLoadDeferred(mat, pal, bmp, transpcolor);
+    cs_next_bottom = false;
+    return ret;
 }
 
 // Real sizes of textures
@@ -748,4 +1021,27 @@ void CS_SpriteSetMaterial(NE_Sprite *sprite, NE_Material *mat)
     NE_SpriteSetMaterial(sprite, mat);
     NE_SpriteSetMaterialCanvas(sprite, 0, 0, w, h);
     NE_SpriteSetSize(sprite, w, h);
+}
+
+// Raw map textures and minimaps in files (nitrofs/data)
+// -----------------------------------------------------
+
+int CS_MaterialTexLoadRaw256File(NE_Material *tex, NE_Palette *pal, const char *name, bool transpcolor)
+{
+    void *data = CS_FileLoad(name, NULL);
+    if (data == NULL)
+        return 0;
+    int ret = CS_MaterialTexLoadRaw256(tex, pal, data, transpcolor);
+    free(data);
+    return ret;
+}
+
+int CS_MaterialTexLoadRawPal16File(NE_Material *tex, NE_Palette *pal, const char *name, bool transpcolor)
+{
+    void *data = CS_FileLoad(name, NULL);
+    if (data == NULL)
+        return 0;
+    int ret = CS_MaterialTexLoadRawPal16(tex, pal, data, transpcolor);
+    free(data);
+    return ret;
 }

@@ -372,6 +372,50 @@ static void sendPlayerChanges(int playerIndex, bool newRound)
 }
 
 /**
+ * @brief Send the state again: messages to a client were lost (its buffer was
+ * full, for example while it loaded a big map), or a client asks for its team.
+ * The values sent only when they change are marked as not sent (not the
+ * position: the clients would be moved back, not the round state: a new round
+ * would be started again on the clients).
+ *
+ */
+static bool resendRoundState = false;
+
+static void resendState(void)
+{
+    // The round state: only PLAYING (lost: the client can't move). Not
+    // WAIT_START: the client would start the round again.
+    resendRoundState = true;
+
+    for (int i = 0; i < MaxPlayer; i++)
+    {
+        SentPlayerState *sent = &sentPlayers[i];
+        if (!sent->known)
+            continue;
+        sent->team = -99;
+        sent->health = -999;
+        sent->killCount = -1;
+        sent->inventory[0] = -99;
+        sent->currentGun = -99;
+        sent->money = -1;
+    }
+    sentCounterScore = -1;
+    sentMinutes = -1;
+    sentBombCarrier = -2;
+    for (int i = 0; i < HOSTAGE_MAX; i++)
+    {
+        // -2: sent again without the text of the rescue (see -1)
+        if (sentHostages[i].state != -1)
+            sentHostages[i].state = -2;
+    }
+    // Guns on the floor: all removed, then all sent again (a lost REMOVEGUN
+    // would leave a gun on the client)
+    sendToAllExcept(NO_PLAYER, "{REMOVEGUN;-1}");
+    for (int i = 0; i < MAX_DROPPED_GUNS; i++)
+        sentDroppedGunAge[i] = -1;
+}
+
+/**
  * @brief Send the changes of the game to the clients (every frame)
  *
  */
@@ -379,6 +423,10 @@ void localHostUpdate(void)
 {
     if (!hostGameRunning)
         return;
+
+    // Messages lost for a client: everything again
+    if (localTakeLostMessages())
+        resendState();
 
     char text[96];
 
@@ -388,6 +436,11 @@ void localHostUpdate(void)
     {
         newRound = sentRoundState != -1 && roundState == WAIT_START;
         sentRoundState = roundState;
+        snprintf(text, sizeof(text), "{PartyRound;%d}", roundState);
+        sendToAllExcept(NO_PLAYER, text);
+    }
+    else if (resendRoundState && roundState == PLAYING)
+    {
         snprintf(text, sizeof(text), "{PartyRound;%d}", roundState);
         sendToAllExcept(NO_PLAYER, text);
     }
@@ -404,6 +457,7 @@ void localHostUpdate(void)
             sendToAllExcept(NO_PLAYER, text);
         }
     }
+    resendRoundState = false;
     if (sentCounterScore != CounterScore || sentTerroristsScore != TerroristsScore)
     {
         sentCounterScore = CounterScore;
@@ -496,8 +550,9 @@ void localHostUpdate(void)
         if (sent->state == hostage->state && sent->carrierId == carrierId && sent->x == hx && sent->y == hy && sent->z == hz)
             continue;
 
-        // Rescued: the clients show the text of the end of the round
-        if (hostage->state == HOSTAGE_RESCUED && sent->state != HOSTAGE_RESCUED && sent->state != -1)
+        // Rescued: the clients show the text of the end of the round (not
+        // the first time, -1, nor when sent again, -2)
+        if (hostage->state == HOSTAGE_RESCUED && sent->state != HOSTAGE_RESCUED && sent->state >= 0)
         {
             snprintf(text, sizeof(text), "{TEXT;%d}", HOSTAGE_RESCUED_TEXT);
             sendToAllExcept(NO_PLAYER, text);
@@ -915,6 +970,11 @@ void localHostTreatClientMessage(int peerIndex, char **params, int paramCount)
         if (paramCount >= 2)
             HostageRequestPickup(playerIndex, atoi(params[1]));
         break;
+    case TEAM: // TEAM;team: the teams are given by the host, but the client
+        // waits for an answer (its team buttons are hidden until TEAM comes):
+        // its team is sent again (it was maybe lost while the map loaded)
+        sentPlayers[playerIndex].team = -99;
+        break;
     case FALLDMG: // FALLDMG;damage (fall damage, calculated by the client)
         if (paramCount >= 2 && !AllPlayers[playerIndex].IsDead && roundState != WAIT_START)
         {
@@ -931,7 +991,7 @@ void localHostTreatClientMessage(int peerIndex, char **params, int paramCount)
         break;
 
     default:
-        // TEAM (teams are given by the host), PING, VOTE: not used in local
+        // PING, VOTE: not used in local
         // multiplayer. GETBOMB: the host gives the bomb itself (the client
         // walks on it, see checkTakingBombZone())
         break;

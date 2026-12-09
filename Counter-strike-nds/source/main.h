@@ -31,35 +31,12 @@
 #include "soundbank.h"
 
 // 3D models
-#include "m_Dust2Part0_bin.h"
-#include "m_Dust2Part1_bin.h"
-#include "m_Dust2Part2_bin.h"
-#include "m_Dust2Part3_bin.h"
-#include "m_Dust2Part4_bin.h"
-#include "m_Dust2Part5_bin.h"
-#include "m_Dust2Part6_bin.h"
 
-#include "m_tutorialMap_bin.h"
 
-#include "m_Dust2_2x2Part3_bin.h"
-#include "m_Dust2_2x2Part4_bin.h"
 
-#include "m_Aim_MapPart0_bin.h"
-#include "m_Aim_MapPart1_bin.h"
-#include "m_Aim_MapPart2_bin.h"
 
-#include "m_2000Part0_bin.h"
-#include "m_2000Part1_bin.h"
 
-#include "m_FySnowPart0_bin.h"
-#include "m_FySnowPart1_bin.h"
 
-#include "m_MiragePart0_bin.h"
-#include "m_MiragePart1_bin.h"
-#include "m_MiragePart2_bin.h"
-#include "m_MiragePart3_bin.h"
-#include "m_MiragePart4_bin.h"
-#include "m_MiragePart5_bin.h"
 
 //--
 
@@ -73,15 +50,10 @@
 #include "obj_PlayerStatic_bin.h"
 
 // Terrain textures
-#include "texMap_Dust2_bin.h"
-#include "texMap_General_Map_bin.h"
 
 // General Textures
 #include "tex_General_bin.h"
 
-#include "MapUI_Dust2_bin.h"
-#include "MapUI_General_bin.h"
-#include "MapUI_Mirage_bin.h"
 
 #include "bomb_logo_bin.h"
 #include "MapPointUI_bin.h"
@@ -102,38 +74,6 @@
 #include "crosshair2_bin.h"
 
 // Gun sprites
-#include "knifect_bin.h"
-#include "deagle_bin.h"
-#include "elite_bin.h"
-#include "fivesevent_bin.h"
-#include "glock18_bin.h"
-#include "p228_bin.h"
-#include "uspsilencer_bin.h"
-#include "m3super90_bin.h"
-#include "xm1014_bin.h"
-#include "mac10_bin.h"
-#include "mp5_bin.h"
-#include "m249_bin.h"
-#include "p90_bin.h"
-#include "tmp_bin.h"
-#include "ump45_bin.h"
-#include "ak47_bin.h"
-#include "aug_bin.h"
-#include "famas_bin.h"
-#include "galil_bin.h"
-#include "m4a1_bin.h"
-#include "sg552_bin.h"
-#include "sg550_bin.h"
-#include "scout_bin.h"
-#include "g3sg1_bin.h"
-#include "awp_bin.h"
-#include "fraggrenade_bin.h"
-#include "smokegrenade_bin.h"
-#include "flashthrowed_bin.h"
-#include "c4_bin.h"
-#include "kevlar_bin.h"
-#include "kevlar_helmet_bin.h"
-#include "defuser_bin.h"
 
 #include "muzzle_bin.h"
 

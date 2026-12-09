@@ -98,6 +98,11 @@ typedef struct
 //   ncolors, stride; u16 palette[ncolors]; pixels (top-down, stride bytes per
 //   row, 4 bpp: 2 pixels per byte, the left one in the low 4 bits). The rows
 //   are not padded to texwidth (less RAM): they are padded in VRAM.
+// Raw textures in a file of nitrofs/data (texMap_*.bin, MapUI_*.bin): loaded,
+// copied to VRAM, freed
+int CS_MaterialTexLoadRaw256File(NE_Material *tex, NE_Palette *pal, const char *name, bool transpcolor);
+int CS_MaterialTexLoadRawPal16File(NE_Material *tex, NE_Palette *pal, const char *name, bool transpcolor);
+
 bool CS_TextureIsRaw(const void *pointer);
 
 int CS_TexturePrepareBMP(CS_PreparedTexture *out, const void *pointer);
@@ -114,14 +119,28 @@ void CS_TextureFreePrepared(CS_PreparedTexture *prepared);
 // they are created).
 int CS_TextureLoadDeferred(NE_Material **mat, NE_Palette **pal,
                            const void *bmp, bool transpcolor);
+
+// Same as CS_TextureLoadDeferred(), for a texture drawn on the bottom screen
+// (shop, map selection): the bottom screen is kept being drawn until the
+// texture is loaded, then a few frames more.
+int CS_TextureLoadDeferredBottom(NE_Material **mat, NE_Palette **pal,
+                                 const void *bmp, bool transpcolor);
 // Call right after NE_WaitForVBL()
 void CS_TextureApplyDeferred(void);
+// Reads the queued texture files a bit (a few KB). Call after NE_Process() /
+// NE_ProcessDual(): these functions swap the screens and change the VRAM
+// banks right away, so the work done between the vertical blank and these
+// functions must end before the screen is drawn again (else half of a
+// screen shows the image of the other screen on hardware).
+void CS_TextureReadFiles(void);
 
 // Textures loaded with CS_MaterialTexLoadBMPtoRGB256() may be wider than the
 // image (the width is padded to a power of 2). These functions draw only the
 // real image, like the old modified engine did. Use them instead of
 // NE_2DDrawTexturedQuad(), NE_2DDrawTexturedQuadColor() and
 // NE_SpriteSetMaterial().
+void CS_TextureGetRealSize(const NE_Material *mat, int *w, int *h);
+// Real size of the image of a texture (without the padding of the texture)
 void CS_TextureGetRealSize(const NE_Material *mat, int *w, int *h);
 void CS_2DDrawTexturedQuad(s16 x1, s16 y1, s16 x2, s16 y2, s16 z,
                            const NE_Material *mat);

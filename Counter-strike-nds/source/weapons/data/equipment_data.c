@@ -6,6 +6,13 @@
 
 #include "main.h"
 #include "equipment.h"
+#include "cs_files.h"
+
+// Images in nitrofs/data (loaded when they are shown, see cs_files.h)
+static const CS_TextureFile texFile_c4 = CS_TEXTURE_FILE_INIT("c4.bin");
+static const CS_TextureFile texFile_defuser = CS_TEXTURE_FILE_INIT("defuser.bin");
+static const CS_TextureFile texFile_kevlar = CS_TEXTURE_FILE_INIT("kevlar.bin");
+static const CS_TextureFile texFile_kevlar_helmet = CS_TEXTURE_FILE_INIT("kevlar_helmet.bin");
 
 /**
  * @brief Load equipments data
@@ -19,7 +26,7 @@ void LoadEquipments()
     // C4
     allEquipments[equipmentIndex].type = C4;                // Set equipment type
     allEquipments[equipmentIndex].Price = 0;                // Set equipment price
-    allEquipments[equipmentIndex].texture = (void *)c4_bin; // Set equipment texture for shop
+    allEquipments[equipmentIndex].texture = (void *)&texFile_c4; // Set equipment texture for shop
     allEquipments[equipmentIndex].team = TERRORISTS;        // Set equipment team
     allEquipments[equipmentIndex].isHided = true;           // Set if the equipment is hided from shop
     allEquipments[equipmentIndex].name = "";                // Set equipment name
@@ -29,7 +36,7 @@ void LoadEquipments()
     // Defusekit
     allEquipments[equipmentIndex].type = DEFUSER;
     allEquipments[equipmentIndex].Price = 400;
-    allEquipments[equipmentIndex].texture = (void *)defuser_bin;
+    allEquipments[equipmentIndex].texture = (void *)&texFile_defuser;
     allEquipments[equipmentIndex].team = COUNTERTERRORISTS;
     allEquipments[equipmentIndex].name = "Defuse kit";
     allEquipments[equipmentIndex].description = "Decrease the defuse time of bombs by half";
@@ -38,7 +45,7 @@ void LoadEquipments()
     // Kevlar vest
     allEquipments[equipmentIndex].type = KEVLAR_VEST;
     allEquipments[equipmentIndex].Price = 650;
-    allEquipments[equipmentIndex].texture = (void *)kevlar_bin;
+    allEquipments[equipmentIndex].texture = (void *)&texFile_kevlar;
     allEquipments[equipmentIndex].team = BOTH;
     allEquipments[equipmentIndex].name = "Kevlar vest";
     allEquipments[equipmentIndex].description = "The Kevlar Vest protects the chest";
@@ -47,7 +54,7 @@ void LoadEquipments()
     // Kevlar vest and helmet
     allEquipments[equipmentIndex].type = KEVLAR_VEST_AND_HELMET;
     allEquipments[equipmentIndex].Price = 1000;
-    allEquipments[equipmentIndex].texture = (void *)kevlar_helmet_bin;
+    allEquipments[equipmentIndex].texture = (void *)&texFile_kevlar_helmet;
     allEquipments[equipmentIndex].team = BOTH;
     allEquipments[equipmentIndex].name = "Kevlar + helmet";
     allEquipments[equipmentIndex].description = "Protects the chest and the head";

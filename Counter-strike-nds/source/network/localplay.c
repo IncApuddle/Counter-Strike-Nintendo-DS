@@ -55,6 +55,8 @@
 #define LOCAL_LOADING_GRACE 1800          // More time when the game starts (loading of the map, 30 s)
 #define LOCAL_CONNECT_TIMEOUT 600         // Frames to connect to a room (10 s)
 #define LOCAL_SCAN_REFRESH 30             // Frames between two updates of the rooms list
+#define LOCAL_SIGNAL_WINDOW 60            // Host: CMD packets per measure of the signal
+#define LOCAL_SIGNAL_LOST_FRAMES 60       // Frames without packet: no signal
 
 typedef struct
 {
@@ -88,6 +90,12 @@ typedef struct
     int inLength;
     int silentFrames;
     bool hasAnswered; // At least one packet received from this peer
+    bool lostMessages; // Messages lost (full buffer): the state is sent again
+
+    // Signal (antenna on the top screen, see localSignalBars())
+    int replies;       // Host: packets received from this client in the window
+    int signalPercent; // Host: smoothed part of the CMD packets answered
+    int signalBars;    // 0-4 (client: received from the host, {LQ;bars})
 
     // Lobby
     bool helloReceived;
@@ -223,6 +231,8 @@ static void resetPeer(LocalPeer *peer, int aid)
     peer->used = true;
     peer->aid = aid;
     peer->nextSeq = 1;
+    peer->signalPercent = 100;
+    peer->signalBars = 4;
 }
 
 static LocalPeer *getPeerByAid(int aid)
@@ -270,7 +280,14 @@ static void addToPeer(LocalPeer *peer, const char *text)
             peer->outLength += length;
             peer->outBuffer[peer->outLength] = '\0';
         }
-        // else: too much data waiting (the peer doesn't answer), message lost
+        else
+        {
+            // Too much data waiting (the peer doesn't answer, for example
+            // while it loads a big map like Mirage): message lost. The host
+            // sends all the state again when the peer answers (TEAM, health,
+            // inventory... are sent only when they change).
+            peer->lostMessages = true;
+        }
         start = end + 1;
     }
 }
@@ -347,6 +364,58 @@ static int writePeerPart(LocalPeer *peer, u8 *destination, int maxBytes, int pay
 }
 
 /**
+ * @brief Host: measure the signal of each client
+ *
+ * Each CMD packet of the host is answered by a REPLY packet of each client
+ * (sent by the hardware). The part of the CMD packets answered shows the
+ * quality of the link in both directions (a lost CMD or a lost REPLY: no
+ * answer). It is measured every LOCAL_SIGNAL_WINDOW CMD packets and sent to
+ * the client when the number of bars changes ({LQ;bars}).
+ */
+static void updateSignal(void)
+{
+    static int cmdCount = 0;
+    if (++cmdCount < LOCAL_SIGNAL_WINDOW)
+        return;
+
+    for (int i = 0; i < LOCAL_MAX_CLIENTS; i++)
+    {
+        LocalPeer *peer = &peers[i];
+        if (!peer->used)
+            continue;
+
+        int percent = peer->replies * 100 / cmdCount;
+        if (percent > 100)
+            percent = 100;
+        peer->replies = 0;
+
+        // Smoothed: the bars don't change every second
+        peer->signalPercent = (peer->signalPercent + percent) / 2;
+
+        int bars;
+        if (peer->signalPercent >= 85)
+            bars = 4;
+        else if (peer->signalPercent >= 65)
+            bars = 3;
+        else if (peer->signalPercent >= 40)
+            bars = 2;
+        else if (peer->signalPercent > 0)
+            bars = 1;
+        else
+            bars = 0;
+
+        if (bars != peer->signalBars)
+        {
+            peer->signalBars = bars;
+            char text[16];
+            snprintf(text, sizeof(text), "{LQ;%d}", bars);
+            addToPeer(peer, text);
+        }
+    }
+    cmdCount = 0;
+}
+
+/**
  * @brief Send the packet of this frame: one CMD packet (host) or the REPLY
  * packet (client)
  *
@@ -416,6 +485,7 @@ static void sendFramePacket(void)
             else
             {
                 localStats.sentPackets++;
+                updateSignal();
             }
         }
     }
@@ -505,6 +575,8 @@ static void treatPeerPart(LocalPeer *peer, const LocalPacketHeader *header, cons
     localStats.framesSinceLastPacket = 0;
     peer->silentFrames = 0;
     peer->hasAnswered = true;
+    if (localIsHost)
+        peer->replies++;
 
     // Our packet was received
     LocalPacketHeader *inflightHeader = (LocalPacketHeader *)peer->inflight;
@@ -602,6 +674,13 @@ static void copyName(char *destination, const char *source)
 
 static void treatLocalMessage(LocalPeer *peer, const char *message)
 {
+    // Client: signal measured by the host (see updateSignal())
+    if (!localIsHost && strncmp(message, "LQ;", 3) == 0)
+    {
+        peer->signalBars = atoi(message + 3);
+        return;
+    }
+
     // Client in game: the messages of the host are server messages, treated
     // by network.c (except LSTART, start of the game)
     if (!localIsHost && localState == LOCAL_PLAYING)
@@ -914,6 +993,44 @@ void localReturnToLobby(void)
  * during the loading. Don't disconnect the other consoles because of that.
  *
  */
+bool localTakeLostMessages(void)
+{
+    bool lost = false;
+    for (int i = 0; i < LOCAL_MAX_CLIENTS; i++)
+    {
+        // Only when the peer received the waiting messages (room for the
+        // state sent again)
+        if (peers[i].used && peers[i].lostMessages && peers[i].outLength < LOCAL_OUT_BUFFER_SIZE / 4)
+        {
+            peers[i].lostMessages = false;
+            lost = true;
+        }
+    }
+    return lost;
+}
+
+int localSignalBars(void)
+{
+    // Host: localState is LOCAL_PLAYING during the game (Connection is
+    // OFFLINE), client: LOCAL_PLAYING after LSTART
+    if (localState != LOCAL_PLAYING)
+        return -1;
+
+    int bars = -1;
+    for (int i = 0; i < LOCAL_MAX_CLIENTS; i++)
+    {
+        LocalPeer *peer = &peers[i];
+        if (!peer->used || (localIsHost && !peer->helloReceived))
+            continue;
+
+        // Nothing received for a while (silentFrames < 0: loading time)
+        int peerBars = peer->silentFrames > LOCAL_SIGNAL_LOST_FRAMES ? 0 : peer->signalBars;
+        if (bars == -1 || peerBars < bars)
+            bars = peerBars;
+    }
+    return bars;
+}
+
 void localGiveLoadingTime(void)
 {
     for (int i = 0; i < LOCAL_MAX_CLIENTS; i++)

@@ -9,13 +9,6 @@
 
 #include "../main.h"
 
-#include "tex_map_image_dust2_bin.h"
-#include "tex_map_image_tutorial_bin.h"
-#include "tex_map_image_dust2_2x2_bin.h"
-#include "tex_map_image_aim_bin.h"
-#include "tex_map_image_2000_bin.h"
-#include "tex_map_image_fysnow_bin.h"
-#include "tex_map_image_mirage_bin.h"
 
 enum mapEnum
 {

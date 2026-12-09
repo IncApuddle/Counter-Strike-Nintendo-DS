@@ -6,6 +6,12 @@
 
 #include "main.h"
 #include "grenade.h"
+#include "cs_files.h"
+
+// Images in nitrofs/data (loaded when they are shown, see cs_files.h)
+static const CS_TextureFile texFile_fraggrenade = CS_TEXTURE_FILE_INIT("fraggrenade.bin");
+static const CS_TextureFile texFile_smokegrenade = CS_TEXTURE_FILE_INIT("smokegrenade.bin");
+static const CS_TextureFile texFile_flashthrowed = CS_TEXTURE_FILE_INIT("flashthrowed.bin");
 
 /**
  * @brief Load grenades data
@@ -18,7 +24,7 @@ void LoadGrenades()
 
     AllGrenades[grenadeIndex].type = EXPLOSIVE;
     AllGrenades[grenadeIndex].Price = 300;
-    AllGrenades[grenadeIndex].texture = (void *)fraggrenade_bin;
+    AllGrenades[grenadeIndex].texture = (void *)&texFile_fraggrenade;
     AllGrenades[grenadeIndex].team = BOTH;
     AllGrenades[grenadeIndex].collisionSound = SFX_HEGRENADE_BOUNCE;
     AllGrenades[grenadeIndex].finalSound = SFX_HEGRENADE_EXPLOSE;
@@ -31,7 +37,7 @@ void LoadGrenades()
 
     AllGrenades[grenadeIndex].type = SMOKE;
     AllGrenades[grenadeIndex].Price = 300;
-    AllGrenades[grenadeIndex].texture = (void *)smokegrenade_bin;
+    AllGrenades[grenadeIndex].texture = (void *)&texFile_smokegrenade;
     AllGrenades[grenadeIndex].team = BOTH;
     AllGrenades[grenadeIndex].collisionSound = SFX_FLASHBANG_BOUNCE; // PAS BON?
     AllGrenades[grenadeIndex].finalSound = SFX_SMOKE_EMIT;
@@ -44,7 +50,7 @@ void LoadGrenades()
 
     AllGrenades[grenadeIndex].type = FLASH;
     AllGrenades[grenadeIndex].Price = 200;
-    AllGrenades[grenadeIndex].texture = (void *)flashthrowed_bin;
+    AllGrenades[grenadeIndex].texture = (void *)&texFile_flashthrowed;
     AllGrenades[grenadeIndex].team = BOTH;
     AllGrenades[grenadeIndex].collisionSound = SFX_FLASHBANG_BOUNCE;
     AllGrenades[grenadeIndex].finalSound = SFX_FLASHBANG_EXPLODE;

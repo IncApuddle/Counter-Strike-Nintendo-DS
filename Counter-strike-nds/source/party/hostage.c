@@ -17,8 +17,11 @@
 #include "localhost.h"
 #include "collisions.h"
 
-#include "obj_Hostage_bin.h"
-#include "tex_Hostage_bin.h"
+#include "cs_files.h"
+#include "debug.h"
+
+// Model and texture in nitrofs/data (only loaded on the hostage maps)
+static const CS_TextureFile texFile_Hostage = CS_TEXTURE_FILE_INIT("tex_Hostage.bin");
 
 // Hold the Defuse button during 2 seconds to pick up a hostage
 #define HOSTAGE_PICK_FRAMES 120
@@ -108,11 +111,20 @@ void HostagesLoad(int map)
 
     // Model in the same coordinates as the animated players (see
     // tools/make_static_model.py), 16 colors texture
+    // Without model: the rules work, the hostages are not drawn
+    void *mesh = CS_FileLoad("obj_Hostage.bin", NULL);
+    if (mesh == NULL)
+    {
+        bootLog("hostage: obj_Hostage.bin not found");
+        HostagesResetRound();
+        return;
+    }
     hostageModel = NE_ModelCreate(NE_Static);
-    NE_ModelLoadStaticMesh(hostageModel, obj_Hostage_bin);
+    NE_ModelLoadStaticMesh(hostageModel, mesh);
+    NE_ModelFreeMeshWhenDeleted(hostageModel);
     hostageMaterial = NE_MaterialCreate();
     hostagePalette = NE_PaletteCreate();
-    CS_MaterialTexLoadBMPtoRGB256(hostageMaterial, hostagePalette, (void *)tex_Hostage_bin, 0);
+    CS_MaterialTexLoadBMPtoRGB256(hostageMaterial, hostagePalette, (void *)&texFile_Hostage, 0);
     NE_ModelSetMaterial(hostageModel, hostageMaterial);
     NE_ModelScaleI(hostageModel, PLAYER_ANIM_MODEL_SCALE, PLAYER_ANIM_MODEL_SCALE, PLAYER_ANIM_MODEL_SCALE);
 

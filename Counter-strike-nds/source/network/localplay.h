@@ -101,5 +101,13 @@ const char *localGetErrorText(void);
 bool localPeerIsInGame(int peerIndex);
 const char *localPeerName(int peerIndex);
 void localSendToPeer(int peerIndex, const char *text);
+// Host: messages to a client were lost (full buffer) and it can receive again:
+// the state must be sent again (true once)
+bool localTakeLostMessages(void);
+
+// Signal of the local game (antenna on the top screen): 0 to 4 bars, -1 when
+// not in a local game (or host without client). Host: the client with the
+// worst signal.
+int localSignalBars(void);
 
 #endif // LOCALPLAY_H_

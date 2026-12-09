@@ -6,6 +6,34 @@
 
 #include "main.h"
 #include "gun.h"
+#include "cs_files.h"
+
+// Images in nitrofs/data (loaded when they are shown, see cs_files.h)
+static const CS_TextureFile texFile_knifect = CS_TEXTURE_FILE_INIT("knifect.bin");
+static const CS_TextureFile texFile_glock18 = CS_TEXTURE_FILE_INIT("glock18.bin");
+static const CS_TextureFile texFile_uspsilencer = CS_TEXTURE_FILE_INIT("uspsilencer.bin");
+static const CS_TextureFile texFile_p228 = CS_TEXTURE_FILE_INIT("p228.bin");
+static const CS_TextureFile texFile_deagle = CS_TEXTURE_FILE_INIT("deagle.bin");
+static const CS_TextureFile texFile_elite = CS_TEXTURE_FILE_INIT("elite.bin");
+static const CS_TextureFile texFile_fivesevent = CS_TEXTURE_FILE_INIT("fivesevent.bin");
+static const CS_TextureFile texFile_m3super90 = CS_TEXTURE_FILE_INIT("m3super90.bin");
+static const CS_TextureFile texFile_xm1014 = CS_TEXTURE_FILE_INIT("xm1014.bin");
+static const CS_TextureFile texFile_m249 = CS_TEXTURE_FILE_INIT("m249.bin");
+static const CS_TextureFile texFile_mac10 = CS_TEXTURE_FILE_INIT("mac10.bin");
+static const CS_TextureFile texFile_tmp = CS_TEXTURE_FILE_INIT("tmp.bin");
+static const CS_TextureFile texFile_mp5 = CS_TEXTURE_FILE_INIT("mp5.bin");
+static const CS_TextureFile texFile_ump45 = CS_TEXTURE_FILE_INIT("ump45.bin");
+static const CS_TextureFile texFile_p90 = CS_TEXTURE_FILE_INIT("p90.bin");
+static const CS_TextureFile texFile_famas = CS_TEXTURE_FILE_INIT("famas.bin");
+static const CS_TextureFile texFile_galil = CS_TEXTURE_FILE_INIT("galil.bin");
+static const CS_TextureFile texFile_ak47 = CS_TEXTURE_FILE_INIT("ak47.bin");
+static const CS_TextureFile texFile_scout = CS_TEXTURE_FILE_INIT("scout.bin");
+static const CS_TextureFile texFile_m4a1 = CS_TEXTURE_FILE_INIT("m4a1.bin");
+static const CS_TextureFile texFile_aug = CS_TEXTURE_FILE_INIT("aug.bin");
+static const CS_TextureFile texFile_sg552 = CS_TEXTURE_FILE_INIT("sg552.bin");
+static const CS_TextureFile texFile_sg550 = CS_TEXTURE_FILE_INIT("sg550.bin");
+static const CS_TextureFile texFile_awp = CS_TEXTURE_FILE_INIT("awp.bin");
+static const CS_TextureFile texFile_g3sg1 = CS_TEXTURE_FILE_INIT("g3sg1.bin");
 
 #define HEAVY_WEAPON_WALK_SPEED 175
 #define MEDIUM_HIGH_WEAPON_WALK_SPEED 180
@@ -26,7 +54,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 24; // 60 * 0.4
     AllGuns[gunIndex].DamageFalloff = 1;
     AllGuns[gunIndex].Damage = 40;
-    AllGuns[gunIndex].texture = (void *)knifect_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_knifect;
     AllGuns[gunIndex].holdFireButton = false;
     AllGuns[gunIndex].gunSound = SFX_KNIFE_HIT_WALL;
     AllGuns[gunIndex].WalkSpeed = 220;
@@ -47,7 +75,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 9; // 1 / 400 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.75;
     AllGuns[gunIndex].Damage = 24;
-    AllGuns[gunIndex].texture = (void *)glock18_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_glock18;
     AllGuns[gunIndex].holdFireButton = false;
     AllGuns[gunIndex].Price = 400;
     AllGuns[gunIndex].gunSound = SFX_GLOCK18;
@@ -73,7 +101,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 9; // 1 / 400 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.79;
     AllGuns[gunIndex].Damage = 29;
-    AllGuns[gunIndex].texture = (void *)uspsilencer_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_uspsilencer;
     AllGuns[gunIndex].holdFireButton = false;
     AllGuns[gunIndex].Price = 500;
     AllGuns[gunIndex].gunSound = SFX_USP;
@@ -99,7 +127,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 9; // 1 / 400 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.8;
     AllGuns[gunIndex].Damage = 31;
-    AllGuns[gunIndex].texture = (void *)p228_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_p228;
     AllGuns[gunIndex].holdFireButton = false;
     AllGuns[gunIndex].Price = 600;
     AllGuns[gunIndex].gunSound = SFX_P228;
@@ -125,7 +153,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 13; // 1 / 267 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.81;
     AllGuns[gunIndex].Damage = 53;
-    AllGuns[gunIndex].texture = (void *)deagle_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_deagle;
     AllGuns[gunIndex].holdFireButton = false;
     AllGuns[gunIndex].Price = 650;
     AllGuns[gunIndex].gunSound = SFX_DEAGLE;
@@ -151,7 +179,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 5; // 1 / 750 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.75;
     AllGuns[gunIndex].Damage = 43;
-    AllGuns[gunIndex].texture = (void *)elite_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_elite;
     AllGuns[gunIndex].holdFireButton = false;
     AllGuns[gunIndex].Price = 800;
     AllGuns[gunIndex].gunSound = SFX_ELITE;
@@ -178,7 +206,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 9; // 1 / 400 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.885;
     AllGuns[gunIndex].Damage = 24;
-    AllGuns[gunIndex].texture = (void *)fivesevent_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_fivesevent;
     AllGuns[gunIndex].holdFireButton = false;
     AllGuns[gunIndex].Price = 750;
     AllGuns[gunIndex].gunSound = SFX_FIVESEVEN;
@@ -204,7 +232,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 53; // 1 / 68 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.7;
     AllGuns[gunIndex].Damage = 55; // Per pellet (1 shoot is 6 pellets): 2 pellets kill
-    AllGuns[gunIndex].texture = (void *)m3super90_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_m3super90;
     AllGuns[gunIndex].holdFireButton = false;
     AllGuns[gunIndex].Price = 1700;
     AllGuns[gunIndex].gunSound = SFX_M3;
@@ -231,7 +259,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 15; // 1 / 240 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.7;
     AllGuns[gunIndex].Damage = 37; // Per pellet (1 shoot is 6 pellets): 3 pellets kill
-    AllGuns[gunIndex].texture = (void *)xm1014_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_xm1014;
     AllGuns[gunIndex].holdFireButton = false;
     AllGuns[gunIndex].Price = 3000;
     AllGuns[gunIndex].gunSound = SFX_XM1014;
@@ -258,7 +286,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 5; // 1 / 750 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.97;
     AllGuns[gunIndex].Damage = 35;
-    AllGuns[gunIndex].texture = (void *)m249_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_m249;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 5750;
     AllGuns[gunIndex].gunSound = SFX_M249;
@@ -284,7 +312,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 4; // 1 / 857  * 3600
     AllGuns[gunIndex].DamageFalloff = 0.82;
     AllGuns[gunIndex].Damage = 28;
-    AllGuns[gunIndex].texture = (void *)mac10_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_mac10;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 1400;
     AllGuns[gunIndex].gunSound = SFX_MAC10;
@@ -310,7 +338,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 4; // 1 / 857  * 3600
     AllGuns[gunIndex].DamageFalloff = 0.85;
     AllGuns[gunIndex].Damage = 19;
-    AllGuns[gunIndex].texture = (void *)tmp_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_tmp;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 1250;
     AllGuns[gunIndex].gunSound = SFX_TMP;
@@ -336,7 +364,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 5; // 1 / 750 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.84;
     AllGuns[gunIndex].Damage = 25;
-    AllGuns[gunIndex].texture = (void *)mp5_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_mp5;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 1500;
     AllGuns[gunIndex].gunSound = SFX_MP5;
@@ -362,7 +390,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 6; // 1 / 571   * 3600
     AllGuns[gunIndex].DamageFalloff = 0.75;
     AllGuns[gunIndex].Damage = 29;
-    AllGuns[gunIndex].texture = (void *)ump45_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_ump45;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 1250;
     AllGuns[gunIndex].gunSound = SFX_UMP45;
@@ -388,7 +416,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 4; // 1 / 857 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.885;
     AllGuns[gunIndex].Damage = 25;
-    AllGuns[gunIndex].texture = (void *)p90_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_p90;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 2350;
     AllGuns[gunIndex].gunSound = SFX_P90;
@@ -414,7 +442,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 6; // 1 / 666 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.96;
     AllGuns[gunIndex].Damage = 29;
-    AllGuns[gunIndex].texture = (void *)famas_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_famas;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 2250;
     AllGuns[gunIndex].gunSound = SFX_FAMAS;
@@ -440,7 +468,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 6; // 1 / 666 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.98;
     AllGuns[gunIndex].Damage = 29;
-    AllGuns[gunIndex].texture = (void *)galil_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_galil;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 2000;
     AllGuns[gunIndex].gunSound = SFX_GALIL;
@@ -466,7 +494,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 6; // 1 / 600 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.98;
     AllGuns[gunIndex].Damage = 35;
-    AllGuns[gunIndex].texture = (void *)ak47_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_ak47;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 2500;
     AllGuns[gunIndex].gunSound = SFX_AK47;
@@ -492,7 +520,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 75; // 1 / 48   * 3600
     AllGuns[gunIndex].DamageFalloff = 0.98;
     AllGuns[gunIndex].Damage = 74;
-    AllGuns[gunIndex].texture = (void *)scout_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_scout;
     AllGuns[gunIndex].holdFireButton = false;
     AllGuns[gunIndex].Price = 2750;
     AllGuns[gunIndex].gunSound = SFX_SCOUT;
@@ -519,7 +547,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 6; // 1 / 666 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.97;
     AllGuns[gunIndex].Damage = 31;
-    AllGuns[gunIndex].texture = (void *)m4a1_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_m4a1;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 3100;
     AllGuns[gunIndex].gunSound = SFX_M4A1;
@@ -545,7 +573,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 6; // 1 / 666 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.96;
     AllGuns[gunIndex].Damage = 31;
-    AllGuns[gunIndex].texture = (void *)aug_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_aug;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 3500;
     AllGuns[gunIndex].gunSound = SFX_AUG;
@@ -571,7 +599,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 6; // 1 / 666 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.955;
     AllGuns[gunIndex].Damage = 32;
-    AllGuns[gunIndex].texture = (void *)sg552_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_sg552;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 3500;
     AllGuns[gunIndex].gunSound = SFX_SG552;
@@ -597,7 +625,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 15; // 1 / 240  * 3600
     AllGuns[gunIndex].DamageFalloff = 0.98;
     AllGuns[gunIndex].Damage = 69;
-    AllGuns[gunIndex].texture = (void *)sg550_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_sg550;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 4200;
     AllGuns[gunIndex].gunSound = SFX_SG550;
@@ -624,7 +652,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 88; // 1 / 41  * 3600
     AllGuns[gunIndex].DamageFalloff = 0.99;
     AllGuns[gunIndex].Damage = 115;
-    AllGuns[gunIndex].texture = (void *)awp_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_awp;
     AllGuns[gunIndex].holdFireButton = false;
     AllGuns[gunIndex].Price = 4750;
     AllGuns[gunIndex].gunSound = SFX_AWP;
@@ -651,7 +679,7 @@ void LoadGuns()
     AllGuns[gunIndex].fireRate = 15; // 1 / 240 * 3600
     AllGuns[gunIndex].DamageFalloff = 0.98;
     AllGuns[gunIndex].Damage = 79;
-    AllGuns[gunIndex].texture = (void *)g3sg1_bin;
+    AllGuns[gunIndex].texture = (void *)&texFile_g3sg1;
     AllGuns[gunIndex].holdFireButton = true;
     AllGuns[gunIndex].Price = 5000;
     AllGuns[gunIndex].gunSound = SFX_G3SG1;

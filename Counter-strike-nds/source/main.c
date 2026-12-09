@@ -1695,16 +1695,30 @@ static void processTopOnly(NE_Voidfunc topScreen, NE_Voidfunc bottomScreen)
 	NE_Process(topScreen);
 }
 
+// Wait for the vertical blank
+//
+// NE_ProcessDual() swaps the screens and changes the VRAM banks of the
+// captured image as soon as it is called, it doesn't wait for the vertical
+// blank. It must be called during the vertical blank: if a frame took too
+// long and the wait was skipped (NE_CAN_SKIP_VBL), it was called while the
+// screens were being drawn, and on hardware half of a screen showed the image
+// of the other screen (reading files from the SD card made frames late). So
+// while both screens are drawn, always wait: a late frame is shown one more
+// frame instead (the game slows down a bit, without garbage).
+static void waitForVBlank(void)
+{
+	if (dualScreenActive)
+		NE_WaitForVBL(0);
+	else
+		NE_WaitForVBL(NE_CAN_SKIP_VBL);
+}
+
 /**
  * @brief Update game engine for drawing (when not in party)
  *
  */
 void UpdateEngineNotInGame()
 {
-	// Update the music stream every frame. It used to be updated only in the
-	// main menu loop, so the music crackled in other menus (like the team
-	// selection) because the stream buffer wasn't refilled.
-	checkMusicSteaming();
 
 	// Local multiplayer (NiFi) packets
 	localUpdate();
@@ -1727,6 +1741,14 @@ void UpdateEngineNotInGame()
 		NE_Process(Draw3DSceneNotInGame); // For debug
 	}
 
+	// After the screens are swapped (see waitForVBlank()): these functions
+	// read files from the SD card / NitroFS.
+	CS_TextureReadFiles();
+	// Update the music stream every frame. It used to be updated only in the
+	// main menu loop, so the music crackled in other menus (like the team
+	// selection) because the stream buffer wasn't refilled.
+	checkMusicSteaming();
+
 	if (uiTimer > 0)
 	{
 		uiTimer--;
@@ -1739,7 +1761,7 @@ void UpdateEngineNotInGame()
 		}
 	}
 
-	NE_WaitForVBL(NE_CAN_SKIP_VBL);
+	waitForVBlank();
 	CS_TextureApplyDeferred(); // Must be the first thing after the wait
 }
 
@@ -1772,10 +1794,6 @@ void resetFrameCount()
  */
 void UpdateEngine()
 {
-	// Update the music stream every frame. It used to be updated only in the
-	// main menu loop, so the music crackled in other menus (like the team
-	// selection) because the stream buffer wasn't refilled.
-	checkMusicSteaming();
 
 	// Local multiplayer (NiFi) packets
 	localUpdate();
@@ -1814,6 +1832,14 @@ void UpdateEngine()
 		NE_Process(Draw3DScene); // For debug
 	}
 
+	// After the screens are swapped (see waitForVBlank()): these functions
+	// read files from the SD card / NitroFS.
+	CS_TextureReadFiles();
+	// Update the music stream every frame. It used to be updated only in the
+	// main menu loop, so the music crackled in other menus (like the team
+	// selection) because the stream buffer wasn't refilled.
+	checkMusicSteaming();
+
 	if (uiTimer > 0)
 	{
 		uiTimer--;
@@ -1835,7 +1861,7 @@ void UpdateEngine()
 
 	PlayerAnimUpdateAll();
 
-	NE_WaitForVBL(NE_CAN_SKIP_VBL);
+	waitForVBlank();
 	CS_TextureApplyDeferred(); // Must be the first thing after the wait
 }
 

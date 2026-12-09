@@ -95,7 +95,7 @@ void initGraphics()
     CS_MaterialTexLoadBMPtoRGB256(PlayerMaterial, Palettes[3], (void *)tex_CtSkin_bin, 0);
     CS_MaterialTexLoadBMPtoRGB256(PlayerMaterialTerrorist, Palettes[13], (void *)tex_TSkin_bin, 0);
 
-    CS_MaterialTexLoadRaw256(GroundMaterial, Palettes[1], (void *)texMap_Dust2_bin, 1); // tools/make_map_textures.py
+    CS_MaterialTexLoadRaw256File(GroundMaterial, Palettes[1], "texMap_Dust2.bin", 1); // tools/make_map_textures.py (nitrofs/data)
     // NE_MaterialTexClone(GroundMaterial, GeneralMaterial);
     CS_MaterialTexLoadBMPtoRGB256(GeneralMaterial, Palettes[18], (void *)tex_General_bin, 0);
 
@@ -198,15 +198,15 @@ void MapImgToLoadFunc()
 
     if(MapImgToLoad == 0 || MapImgToLoad == DUST2_HOSTAGE)
 	{
-		CS_MaterialTexLoadRawPal16(TopScreenSpritesMaterials[4], Palettes[17], (void *)MapUI_Dust2_bin, 0);
+		CS_MaterialTexLoadRawPal16File(TopScreenSpritesMaterials[4], Palettes[17], "MapUI_Dust2.bin", 0);
 	}
     else if(MapImgToLoad == 6) // MIRAGE (Fy_Snow is map 5 now)
 	{
-		CS_MaterialTexLoadRawPal16(TopScreenSpritesMaterials[4], Palettes[17], (void *)MapUI_Mirage_bin, 0);
+		CS_MaterialTexLoadRawPal16File(TopScreenSpritesMaterials[4], Palettes[17], "MapUI_Mirage.bin", 0);
 	}
 	else
 	{
-		CS_MaterialTexLoadRawPal16(TopScreenSpritesMaterials[4], Palettes[17], (void *)MapUI_General_bin, 0);
+		CS_MaterialTexLoadRawPal16File(TopScreenSpritesMaterials[4], Palettes[17], "MapUI_General.bin", 0);
 	}
 
     // The sprite is created in the init code. The old code created a new one
