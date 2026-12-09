@@ -652,6 +652,9 @@ void setShopZone(Player *player)
 void CalculatePlayerPosition(int PlayerIndex)
 {
     Player *player = &AllPlayers[PlayerIndex];
+    // Free slot (no model): keep the old position
+    if (player->PlayerModel == NULL)
+        return;
     player->position.x = player->PlayerModel->x / 4096.0;
     player->position.y = player->PlayerModel->y / 4096.0;
     player->position.z = player->PlayerModel->z / 4096.0;

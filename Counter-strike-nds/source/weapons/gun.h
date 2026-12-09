@@ -36,9 +36,16 @@ typedef struct //
     bool isBigGun;
     bool isDualGun;
     int bulletCountPerShoot;
+    // Shotguns: the spread of the pellets is reduced by this part [0;1[
+    // (0: normal spread, see getPelletSpread())
+    float pelletSpreadReduction;
     int maxBotShootDisance;
     float inaccuracyReductionForBot; //[0;1]
 } Gun;
+
+// Spread of the pellets of a shotgun (angle units, see
+// pelletSpreadReduction): random offset in [-spread; spread[
+float getPelletSpread(int gunIndex);
 
 extern int cheapestGunsCostCounter[4];
 extern int cheapestGunsCostTerrorists[4];

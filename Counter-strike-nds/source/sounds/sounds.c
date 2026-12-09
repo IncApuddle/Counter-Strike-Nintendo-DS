@@ -367,9 +367,15 @@ void GetPanning(int PlayerId, int *OutPanning, int *OutVolume, float xWithoutYFo
     float CenterOffset = 10;
     float Panning = -1;
 
-    // With players positions, calculate volume and panning
-    for (int i = 1; i < MaxPlayer; i++)
-        if (AllPlayers[i].Id == PlayerId)
+    // Player not found: no sound (before, the volume wasn't set)
+    *OutVolume = 0;
+
+    // With players positions, calculate volume and panning. Id -1 (UNUSED):
+    // the free slots have this id (and no model), it isn't a player. The host
+    // of a local game (NiFi) removed its players at the end of a GunGame and
+    // sent sounds with the id -1: the client crashed.
+    for (int i = 1; i < MaxPlayer && PlayerId != UNUSED; i++)
+        if (AllPlayers[i].Id == PlayerId && AllPlayers[i].PlayerModel != NULL)
         {
             if (CurrentCameraPlayer != 0 && CurrentCameraPlayer != i)
                 CalculatePlayerPosition(CurrentCameraPlayer);

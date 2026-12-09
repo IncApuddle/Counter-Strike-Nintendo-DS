@@ -187,7 +187,7 @@ void AddAllPartyModes()
     allPartyModes[4].roundSecondsDuration = 0;
 
     allPartyModes[4].endRoundMinutesDuration = 0;
-    allPartyModes[4].endRoundSecondsDuration = 0;
+    allPartyModes[4].endRoundSecondsDuration = 5; // Winner text, then the final score
 
     allPartyModes[4].bombWaitingMinutesDuration = 0;
     allPartyModes[4].bombWaitingSecondsDuration = 40;
@@ -292,7 +292,9 @@ void partyTimerTick()
             if (BombPlanted && !BombDefused && BombSeconds > 0 && !isInTutorial)
                 BombSeconds--;
 
-            if (!allPartyModes[currentPartyMode].infiniteTimer)
+            // Infinite timer (GunGame): the timer is used only at the end of
+            // the game, to show the final score after the end timer
+            if (!allPartyModes[currentPartyMode].infiniteTimer || roundState == END)
             {
                 // Reduce seconds
                 PartySeconds--;
@@ -350,11 +352,13 @@ void partyTimerTick()
                             }
 
                             //Stop game in Deathmatch
+                            // (the players stay, see GunSwitch(): removed on
+                            // the host of a local game only, the clients
+                            // didn't know it)
                             if(currentPartyMode >= 3)
                             {
                                 PartyStarted = true;
                                 showTopKillPlayer();
-                                removeAllPlayers();
                                 finishParty();
                             }
 
@@ -593,13 +597,28 @@ void CheckTeamDeathCount(int *TerroristsCount, int *CounterTerroristsCount, int 
  */
 void GunSwitch(int shooterPlayerIndex1)
 {
-    //GunGameEnd
-    if(AllPlayers[shooterPlayerIndex1].AllGunsInInventory[1] == 24)
+    // Game already won: no more gun (a kill during the end timer)
+    if (roundState == END)
+        return;
+
+    // GunGame end: the player has the last gun
+    //
+    // Before, all the players were removed (removeAllPlayers()) and the
+    // function continued: the winner got the gun 25 (after the last gun) and
+    // the players were removed on the host of a local multiplayer game (NiFi)
+    // only: the clients didn't know it (crash of the clients when the host
+    // won). The final score was empty too. Like the other modes, the players
+    // stay until the end of the game.
+    if (AllPlayers[shooterPlayerIndex1].AllGunsInInventory[1] == 24)
     {
+        // GunGame and Deathmatch use the timer of the warm up as the game
+        // timer (PartyStarted false): PartyStarted true, so the end timer
+        // ends the game (see the timer in party.c), else the end timer was
+        // started again and again.
         PartyStarted = true;
         showTopKillPlayer();
-        removeAllPlayers();
         finishParty();
+        return;
     }
 
     // Set the gun in the inventory

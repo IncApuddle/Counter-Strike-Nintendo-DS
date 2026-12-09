@@ -250,6 +250,7 @@ void LoadGuns()
     AllGuns[gunIndex].MaxSoundDistance = 0.25;
     AllGuns[gunIndex].penetration = 50;
     AllGuns[gunIndex].bulletCountPerShoot = 6;
+    AllGuns[gunIndex].pelletSpreadReduction = 1 / 3.0; // Spread reduced by a third
     AllGuns[gunIndex].maxBotShootDisance = 14;
     AllGuns[gunIndex].inaccuracyReductionForBot = 0;
     AllGuns[gunIndex].name = "M3";

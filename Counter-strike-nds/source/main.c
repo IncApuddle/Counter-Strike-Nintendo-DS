@@ -1222,8 +1222,9 @@ void GameLoop()
 					if (getPlayerCurrentGun(localPlayer).bulletCountPerShoot != 1)
 					{
 						float xShoot, yShoot, zShoot;
-						float xOffset = ((rand() % 100) - 50) / 3.0;
-						float yOffset2 = ((rand() % 100) - 50) / 3.0;
+						float spread = getPelletSpread(getPlayerCurrentGunIndex(localPlayer));
+						float xOffset = ((rand() % 100) - 50) / 50.0 * spread;
+						float yOffset2 = ((rand() % 100) - 50) / 50.0 * spread;
 						UpdateLookRotationAI(localPlayer->cameraAngle + yOffset2, localPlayer->Angle + xOffset, &xShoot, &yShoot, &zShoot);
 						setRaycastValues(localPlayer, xShoot, yShoot + yOffset, zShoot);
 					}

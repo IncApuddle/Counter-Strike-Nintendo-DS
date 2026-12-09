@@ -48,8 +48,9 @@ void prepareAiRaycast(int fromPlayerIndex, int toPlayerIndex, bool checkVisibili
     // Is the gun is a shotgun, reduce accuracy
     if (getPlayerCurrentGun(shooterPlayer).bulletCountPerShoot != 1 && !checkVisibility)
     {
-        float xOffset = ((rand() % 100) - 50) / 3.0;
-        float yOffset2 = ((rand() % 100) - 50) / 3.0;
+        float spread = getPelletSpread(getPlayerCurrentGunIndex(shooterPlayer));
+        float xOffset = ((rand() % 100) - 50) / 50.0 * spread;
+        float yOffset2 = ((rand() % 100) - 50) / 50.0 * spread;
         UpdateLookRotationAI(CameraAngleToGrenadeDirection + yOffset2, tempAngle + xOffset, &x2, &y2, &z2);
     }
     else
@@ -388,11 +389,11 @@ int Raycast(int playerIndex, int currentShootIndex, float *distance)
                 AllPlayers[nearestPlayerIndex].mapVisivilityTimer = 300;
 
                 // Check if the hit is a headshot
-                if (hitPosition.y - AllPlayers[nearestPlayerIndex].position.y >= 0.64)
+                if (hitPosition.y - AllPlayers[nearestPlayerIndex].position.y >= HEADSHOT_HEIGHT)
                 {
                     shooterPlayer->IsHeadShot[currentShootIndex] = true;
                 }
-                else if (hitPosition.y - AllPlayers[nearestPlayerIndex].position.y <= 0.2) // Check if the hit is a legshot
+                else if (hitPosition.y - AllPlayers[nearestPlayerIndex].position.y <= LEGSHOT_HEIGHT) // Check if the hit is a legshot
                 {
                     shooterPlayer->IsLegShot[currentShootIndex] = true;
                 }

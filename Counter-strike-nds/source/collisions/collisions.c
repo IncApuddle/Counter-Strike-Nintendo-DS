@@ -2198,7 +2198,7 @@ void CalculatePlayerColBox(int playerIndex)
     // Get min/max of the box
     player->PlayerCollisionBox.BoxXRangeA = (player->position.x + xSize) * 4096.0;
     player->PlayerCollisionBox.BoxXRangeB = (player->position.x - xSize) * 4096.0;
-    player->PlayerCollisionBox.BoxYRangeA = (player->position.y + ySize) * 4096.0;
+    player->PlayerCollisionBox.BoxYRangeA = (player->position.y + ySize + PLAYER_HITBOX_EXTRA_TOP) * 4096.0;
     player->PlayerCollisionBox.BoxYRangeB = (player->position.y - ySize) * 4096.0;
     player->PlayerCollisionBox.BoxZRangeA = (player->position.z + zSize) * 4096.0;
     player->PlayerCollisionBox.BoxZRangeB = (player->position.z - zSize) * 4096.0;

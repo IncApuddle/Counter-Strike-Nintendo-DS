@@ -375,3 +375,12 @@ void UpdateGunTexture()
 
     CS_TextureLoadDeferred(&TopScreenSpritesMaterials[1], &Palettes[4], bmp, 1);
 }
+
+float getPelletSpread(int gunIndex)
+{
+    // Before: ((rand() % 100) - 50) / 3.0 for all the shotguns
+    float spread = 50 / 3.0;
+    if (gunIndex >= 0 && gunIndex < GunCount)
+        spread *= 1 - AllGuns[gunIndex].pelletSpreadReduction;
+    return spread;
+}

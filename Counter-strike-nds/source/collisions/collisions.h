@@ -48,4 +48,13 @@ bool PointInTriangleInt(int px, int py, int p1x, int p1y, int p2x, int p2y, int 
 void checkShopZone();
 void SetCollisionBox(float xPos, float yPos, float zPos, float xSize, float ySize, float zSize, CollisionBoxF *collisionBox);
 
+// Hitbox of the players for the shots (see CalculatePlayerColBox()): the box
+// of the physics (ySize above and under the position) is higher by
+// PLAYER_HITBOX_EXTRA_TOP (half a head). The shots in the neck were
+// headshots: the head part starts at HEADSHOT_HEIGHT above the position
+// (before 0.64), up to the top of the hitbox (0.9 + 0.13).
+#define PLAYER_HITBOX_EXTRA_TOP 0.13
+#define HEADSHOT_HEIGHT 0.77
+#define LEGSHOT_HEIGHT 0.2
+
 #endif // COLLISION_H_
