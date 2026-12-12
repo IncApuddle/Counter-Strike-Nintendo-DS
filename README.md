@@ -10,6 +10,7 @@ New "Mod" menu, <br/>
 New texture for Terrorists,<br/>
 New player models (Animated and Static),<br/>
 Now you can choose to which server to connect via IP.<br/>
+Now you can play local multiplayer game up to 6 people.<br/>
 Now there is an acceleration to a touch screen.<br/>
 Now there is a fall damage.<br/>
 Now there is English, Russian, German, French, Spanish and Italian Languages. You can switch language in settings by clicking on a language button.<br/>
