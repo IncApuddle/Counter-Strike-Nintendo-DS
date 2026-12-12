@@ -73,4 +73,6 @@ Note : To avoid coding collisions, path finding..., there is a Godot and Unity p
 - [x] Add fall damage
 - [x] Death animation?
 - [x] Languege system
+- [ ] Add network setup menu.
+- [ ] Rearrange Setting menu. (Add General, Controls, Network Sub menus)
 - [ ] Add Office map and hostage rescue mode
