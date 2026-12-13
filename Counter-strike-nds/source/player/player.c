@@ -1027,7 +1027,12 @@ void resetPlayer(int index)
         player->grenadeBought[i] = 0;
     }
 
-    if(roundState != TRAINING)
+    // Deathmatch and GunGame (modes 3 and 4): the guns are kept when the
+    // player respawns. The game is played in the TRAINING state, but a player
+    // who dies at the end of the game respawns in the END state: before, his
+    // guns were removed (only the pistol) while the primary gun slot was still
+    // in his hands (empty slot: AllGuns[-1], garbage, crash when shooting).
+    if (roundState != TRAINING && currentPartyMode < 3)
     {
         if (player->IsDead || (allPartyModes[currentPartyMode].middlePartyTeamSwap && TerroristsScore + CounterScore == floor(allPartyModes[currentPartyMode].maxRound / 2.0)) || TerroristsScore + CounterScore == 0)
         {
@@ -1063,6 +1068,19 @@ void resetPlayer(int index)
     player->bombTimer = 0;
 
     ResetGunsAmmo(index);
+
+    // Never keep an empty slot in the hands (AllGuns[-1] doesn't exist)
+    if (getPlayerCurrentGunIndex(player) == EMPTY)
+    {
+        if (player->AllGunsInInventory[1] != EMPTY)
+            player->currentGunInInventory = 1;
+        else
+            player->currentGunInInventory = 0;
+
+        if (index == CurrentCameraPlayer)
+            UpdateGunTexture();
+    }
+
     if (index == 0)
     {
         SetCurrentCameraPlayer(0);

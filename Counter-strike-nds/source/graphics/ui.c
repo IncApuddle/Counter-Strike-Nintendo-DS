@@ -715,6 +715,12 @@ void showTopKillPlayer()
  */
 void showKillText(int killerIndex, int deadPlayerIndex)
 {
+    // End of a Deathmatch / GunGame: the players stay until the final score
+    // and can still kill, the text of the winner (showTopKillPlayer()) is
+    // kept (it was replaced by the kill texts)
+    if (roundState == END && currentPartyMode >= 3)
+        return;
+
     sprintf(killText, "{%d%s {2killed {%d%s", (int)AllPlayers[killerIndex].Team, AllPlayers[killerIndex].name, (int)AllPlayers[deadPlayerIndex].Team, AllPlayers[deadPlayerIndex].name);
 
     KillTextShowTimer = 240;
