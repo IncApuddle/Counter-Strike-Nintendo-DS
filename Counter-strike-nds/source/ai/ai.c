@@ -434,6 +434,11 @@ void AiCheckForAction()
 
                     // If bot finished his path, get a new one if no player is found
                     // TODO get a random one or to a nearest last seen player position waypoint
+                    // Hostage hunters (chase, rescue zone): they keep their
+                    // task, they don't go where the lost target was seen
+                    if (playerToCheck->lastSeenTarget != NO_PLAYER && HostageTerroristTargetWaypoint(currentAiToCheck) != -1)
+                        playerToCheck->lastSeenTarget = NO_PLAYER;
+
                     if (playerToCheck->lastSeenTarget != NO_PLAYER)
                     {
                         Player *lastSeenTargetPlayer = &AllPlayers[playerToCheck->lastSeenTarget];
@@ -560,14 +565,56 @@ void GetRandomPoint(int currentAiToCheck)
     int hostageWaypoint = HostageBotTargetWaypoint(currentAiToCheck);
     if (hostageWaypoint != -1)
     {
-        if (AllPlayers[currentAiToCheck].LastWayPoint != hostageWaypoint)
+        Player *bot = &AllPlayers[currentAiToCheck];
+
+        // Already walking straight to its hostage (see below): continue
+        if (!bot->searchForHostage)
         {
-            StartChecking(currentAiToCheck, hostageWaypoint);
-            return;
+            // Not really at the waypoint (distance, not LastWayPoint: the
+            // LastWayPoint of the previous round was still there after the
+            // respawn, the bot thought it was at the hostage and walked
+            // straight to it through the walls)
+            Waypoint *waypoint = &GetWaypoints()[hostageWaypoint];
+            float dx = waypoint->x - bot->position.x;
+            float dz = waypoint->z - bot->position.z;
+            if (dx * dx + dz * dz > 1.0)
+            {
+                StartChecking(currentAiToCheck, hostageWaypoint);
+                return;
+            }
         }
-        // Already there: pick up the hostage (or go elsewhere)
+
+        // At the waypoint: pick up the hostage
         if (HostageBotTryPickup(currentAiToCheck))
             return;
+        // Its hostage is too far from the waypoint (dropped by a dead
+        // carrier, the waypoints are spaced): walk straight to it (see
+        // movements.c), picked up when near (before: never picked up)
+        Vector3 hostagePosition;
+        if (HostageBotApproachPosition(currentAiToCheck, &hostagePosition))
+        {
+            bot->searchForHostage = true;
+            return;
+        }
+    }
+
+    // Hostage carried: the terrorists chase the carrier or wait in the
+    // rescue zone (already there: they wait, no new path)
+    int terroristWaypoint = HostageTerroristTargetWaypoint(currentAiToCheck);
+    if (terroristWaypoint != -1)
+    {
+        // Really at the waypoint (distance, not LastWayPoint: a bot whose path
+        // from this waypoint was interrupted still had it as LastWayPoint, it
+        // waited where it was, far from it)
+        Player *bot = &AllPlayers[currentAiToCheck];
+        Waypoint *waypoint = &GetWaypoints()[terroristWaypoint];
+        float dx = waypoint->x - bot->position.x;
+        float dz = waypoint->z - bot->position.z;
+        if (dx * dx + dz * dz > 1.0)
+            StartChecking(currentAiToCheck, terroristWaypoint);
+        else
+            HostageTerroristFaceCarrier(currentAiToCheck); // Waiting
+        return;
     }
 
     if(TwoSites == 2)

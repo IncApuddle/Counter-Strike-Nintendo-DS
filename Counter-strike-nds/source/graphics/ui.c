@@ -6,6 +6,7 @@
 
 #include "main.h"
 #include "ui.h"
+#include "camera.h"
 #include "hostage.h"
 #include "lang.h"
 #include "movements.h"
@@ -728,6 +729,22 @@ void showKillText(int killerIndex, int deadPlayerIndex)
 }
 
 /**
+ * @brief Show "<player> picked up a hostage" (like the kill texts)
+ *
+ * @param playerIndex Carrier index
+ */
+void showHostagePickedText(int playerIndex)
+{
+    if (playerIndex < 0 || playerIndex >= MaxPlayer || AllPlayers[playerIndex].Id == UNUSED)
+        return;
+
+    snprintf(killText, sizeof(killText), "{%d%s {2%s", (int)AllPlayers[playerIndex].Team, AllPlayers[playerIndex].name, TR("picked up a hostage"));
+
+    KillTextShowTimer = 240;
+    notificationType = 0;
+}
+
+/**
  * @brief Show connected notification
  *
  * @param connectedPlayerIndex Player index
@@ -1086,7 +1103,8 @@ void drawTopScreenUI()
 
         if (!BombPlanted)
         {
-            if (!allPartyModes[currentPartyMode].infiniteTimer && (!localPlayer->IsDead || roundState == TRAINING) && !partyFinished)
+            // Also shown when the player is dead (spectator, like in CS)
+            if (!allPartyModes[currentPartyMode].infiniteTimer && !partyFinished)
             {
                 char Timer[30];
                 int timerXOffset = 0;
@@ -1752,6 +1770,9 @@ void initFinalScoreMenu()
 
     startChangeMenu(FINAL_SCORE);
 
+    // Menu view of the map behind the final score (see initMainMenu())
+    setCameraMapPosition();
+
     renderFunction = &drawScoreMenu;
 
     lastOpenedMenu = &initMainMenu;
@@ -2194,6 +2215,12 @@ void initMainMenu()
     setQuitButton(false);
 
     removeAllPlayers();
+
+    // Menu view of the map. Coming from the final score (end of all the
+    // rounds, GunGame won), OnPartyQuit() wasn't called: the camera stayed
+    // where the player was, looking at parts of the map that the menu doesn't
+    // draw (only the sky was seen).
+    setCameraMapPosition();
 
     if (isInTutorial)
     {

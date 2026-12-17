@@ -346,6 +346,9 @@ typedef struct // Player values
 	bool canCancelNextCheck;
 	bool tooFar;
 	bool searchForDroppedBomb;
+	// Bot walking straight to its hostage from the waypoint (dropped hostage
+	// too far from the waypoint to be picked up, see hostage.c)
+	bool searchForHostage;
 
 	// Raycasting
 	bool IsHeadShot[FLASH_MODELS_COUNT];

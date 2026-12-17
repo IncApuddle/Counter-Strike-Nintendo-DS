@@ -535,6 +535,10 @@ void SetOnlinelPlayersPositions()
                 positionToGo.y = targetPlayer->position.y;
                 positionToGo.z = targetPlayer->position.z;
             }
+            else if (player->searchForHostage && player->target == NO_PLAYER && HostageBotApproachPosition(i, &positionToGo))
+            {
+                // Walk to the hostage (picked up by GetRandomPoint() in ai.c)
+            }
             else if (player->searchForDroppedBomb)
             {
                 positionToGo.x = droppedBombPositionAndRotation.x;

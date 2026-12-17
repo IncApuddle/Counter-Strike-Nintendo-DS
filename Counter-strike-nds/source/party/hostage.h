@@ -69,6 +69,16 @@ int HostageCarriedBy(int playerIndex);
 
 // Bots: waypoint to go to (hostage, rescue zone), -1: nothing to do
 int HostageBotTargetWaypoint(int playerIndex);
+// Terrorist bots: waypoint to go to when a hostage is carried (chase the
+// carrier, or wait in the rescue zone), -1: normal behaviour
+int HostageTerroristTargetWaypoint(int playerIndex);
+// Terrorist bots waiting (rescue zone, or chaser already at its waypoint):
+// they look in the direction of the nearest carrier, so he is in their field
+// of view when he comes (before, they could wait with their back to him)
+void HostageTerroristFaceCarrier(int playerIndex);
+// Bots: position of the hostage of the bot, to walk straight to it from the
+// waypoint (false: nothing to pick up, player->searchForHostage reset)
+bool HostageBotApproachPosition(int playerIndex, Vector3 *position);
 // Bots: start to pick up a hostage if one is near (true: started)
 bool HostageBotTryPickup(int playerIndex);
 // Bots: picking up (every frame while player->isPlantingBomb)

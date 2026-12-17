@@ -13,6 +13,7 @@
 #include "input.h"
 #include "ui.h"
 #include "sounds.h"
+#include "soundbank.h"
 #include "lang.h"
 #include "localhost.h"
 #include "collisions.h"
@@ -62,6 +63,22 @@ static void updateHostageBots(void);
 // Hostage guarded by each counter-terrorist bot, chosen at random at the
 // start of the round (-1: not chosen yet)
 static int guardedHostage[MaxPlayer];
+
+// Terrorist bots when a hostage is carried: the nearest one chases each
+// carrier, two random ones wait in the rescue zone (CT spawn)
+#define HOSTAGE_AMBUSHERS 2
+// Frames between two updates of the waypoint of the chasers (the carrier
+// moves)
+#define HOSTAGE_CHASE_UPDATE_FRAMES 30
+// The waypoint of a chaser changes only when the carrier is farther than this
+// distance from it (else, the carrier between two waypoints: the nearest one
+// changed again and again, the chaser turned back and forth)
+#define HOSTAGE_CHASE_KEEP_DISTANCE 5.0
+static int chaserOf[HOSTAGE_MAX];       // Bot chasing the carrier of each hostage
+static int chaseWaypoint[HOSTAGE_MAX];  // Waypoint nearest to the carrier
+static int ambushers[HOSTAGE_AMBUSHERS];
+static int chaseUpdateTimer = 0;
+static void updateTerroristBots(void);
 
 // Local player picking up a hostage
 static int localPickTimer = 0;
@@ -164,7 +181,14 @@ void HostagesResetRound(void)
         hostage->angle = hostageSpawnAngles[i];
         hostage->waypoint = getNearestWaypoint(hostage->position.x, hostage->position.y, hostage->position.z);
         hostageBots[i] = NO_PLAYER;
+        chaserOf[i] = NO_PLAYER;
+        chaseWaypoint[i] = -1;
     }
+    for (int i = 0; i < HOSTAGE_AMBUSHERS; i++)
+        ambushers[i] = NO_PLAYER;
+    for (int i = 0; i < MaxPlayer; i++)
+        AllPlayers[i].searchForHostage = false;
+    chaseUpdateTimer = 0;
     for (int i = 0; i < MaxPlayer; i++)
         guardedHostage[i] = -1;
     localPickTimer = 0;
@@ -225,12 +249,37 @@ static bool canCarry(int playerIndex)
            roundState == PLAYING && HostageCarriedBy(playerIndex) == -1;
 }
 
+
+// Sound of a hostage picked up (audio/hostage.wav: SFX_HOSTAGE). The player
+// whose view is shown hears it centered, the others in 3D.
+static void playPickupSound(int playerIndex)
+{
+#ifdef SFX_HOSTAGE
+    if (playerIndex < 0 || playerIndex >= MaxPlayer || AllPlayers[playerIndex].Id == UNUSED)
+        return;
+
+    if (playerIndex == CurrentCameraPlayer)
+    {
+        Play2DSound(SFX_HOSTAGE, 200);
+    }
+    else
+    {
+        int panning, volume;
+        GetPanning(AllPlayers[playerIndex].Id, &panning, &volume, xWithoutYForAudio, zWithoutYForAudio, 0.10);
+        Play3DSound(SFX_HOSTAGE, volume, panning, &AllPlayers[playerIndex]);
+    }
+#else
+    (void)playerIndex;
+#endif
+}
 static void carry(int hostageIndex, int playerIndex)
 {
     Hostage *hostage = &hostages[hostageIndex];
     hostage->state = HOSTAGE_CARRIED;
     hostage->carrier = playerIndex;
     hostage->picker = NO_PLAYER;
+    showHostagePickedText(playerIndex);
+    playPickupSound(playerIndex);
 }
 
 static void drop(int hostageIndex)
@@ -320,6 +369,7 @@ void HostagesUpdate(void)
         return;
 
     updateHostageBots();
+    updateTerroristBots();
 
     for (int i = 0; i < hostageCount; i++)
     {
@@ -480,6 +530,210 @@ int HostageBotTargetWaypoint(int playerIndex)
     return siteRef->nearWaypoints[random() % siteRef->nearWaypointCount];
 }
 
+// A terrorist bot that can chase or wait (alive)
+static bool isFreeTerrorist(int playerIndex)
+{
+    Player *player = &AllPlayers[playerIndex];
+    return player->Id != UNUSED && player->isAi && !player->IsDead && player->Team == TERRORISTS &&
+           player->PlayerModel != NULL;
+}
+
+static bool isChaser(int playerIndex)
+{
+    for (int i = 0; i < hostageCount; i++)
+        if (chaserOf[i] == playerIndex)
+            return true;
+    return false;
+}
+
+static bool isAmbusher(int playerIndex)
+{
+    for (int i = 0; i < HOSTAGE_AMBUSHERS; i++)
+        if (ambushers[i] == playerIndex)
+            return true;
+    return false;
+}
+
+// The bot plans a new path now (ai.c: path finished, see GetRandomPoint()),
+// except if it is fighting
+static void replan(int playerIndex)
+{
+    if (AllPlayers[playerIndex].target == NO_PLAYER)
+        AllPlayers[playerIndex].PathCount = 0;
+}
+
+// When a hostage is carried: the nearest terrorist bot chases the carrier (one
+// per carried hostage), two random ones wait in the rescue zone. When no
+// hostage is carried anymore (dropped, rescued), they go back to the normal
+// behaviour.
+static void updateTerroristBots(void)
+{
+    if (roundState != PLAYING)
+        return;
+
+    bool anyCarried = false;
+    for (int i = 0; i < hostageCount; i++)
+    {
+        Hostage *hostage = &hostages[i];
+        if (hostage->state != HOSTAGE_CARRIED || hostage->carrier == NO_PLAYER ||
+            AllPlayers[hostage->carrier].PlayerModel == NULL)
+        {
+            chaserOf[i] = NO_PLAYER;
+            chaseWaypoint[i] = -1;
+            continue;
+        }
+        anyCarried = true;
+
+        if (chaserOf[i] != NO_PLAYER && isFreeTerrorist(chaserOf[i]))
+            continue;
+
+        // New chaser: the nearest terrorist bot (not chasing the other
+        // carrier, not waiting in the rescue zone)
+        chaserOf[i] = NO_PLAYER;
+        float cx, cy, cz;
+        playerPosition(hostage->carrier, &cx, &cy, &cz);
+        float best = 0;
+        for (int p = 1; p < MaxPlayer; p++)
+        {
+            if (!isFreeTerrorist(p) || isChaser(p) || isAmbusher(p))
+                continue;
+            float x, y, z;
+            playerPosition(p, &x, &y, &z);
+            float dx = cx - x;
+            float dz = cz - z;
+            float d = dx * dx + dz * dz;
+            if (chaserOf[i] == NO_PLAYER || d < best)
+            {
+                chaserOf[i] = p;
+                best = d;
+            }
+        }
+        if (chaserOf[i] != NO_PLAYER)
+        {
+            chaseWaypoint[i] = getNearestWaypoint(cx, cy, cz);
+            replan(chaserOf[i]);
+        }
+    }
+
+    // Waiting in the rescue zone (random bots, chosen when the first hostage
+    // is carried, replaced when they die)
+    for (int k = 0; k < HOSTAGE_AMBUSHERS; k++)
+    {
+        if (!anyCarried || rescueWaypoint < 0)
+        {
+            ambushers[k] = NO_PLAYER;
+            continue;
+        }
+        if (ambushers[k] != NO_PLAYER && isFreeTerrorist(ambushers[k]) && !isChaser(ambushers[k]))
+            continue;
+
+        ambushers[k] = NO_PLAYER;
+        int candidates[MaxPlayer];
+        int candidateCount = 0;
+        for (int p = 1; p < MaxPlayer; p++)
+            if (isFreeTerrorist(p) && !isChaser(p) && !isAmbusher(p))
+                candidates[candidateCount++] = p;
+        if (candidateCount > 0)
+        {
+            ambushers[k] = candidates[random() % candidateCount];
+            replan(ambushers[k]);
+        }
+    }
+
+    // The carriers move: the chasers follow them. The path in progress is
+    // not interrupted: a new path starts from the nearest waypoint, often
+    // behind the bot (the bot turned back). The bot takes the new waypoint at
+    // the end of its path (GetRandomPoint() in ai.c), or now if it waits.
+    if (++chaseUpdateTimer < HOSTAGE_CHASE_UPDATE_FRAMES)
+        return;
+    chaseUpdateTimer = 0;
+    Waypoint *waypoints = GetWaypoints();
+    for (int i = 0; i < hostageCount; i++)
+    {
+        if (chaserOf[i] == NO_PLAYER)
+            continue;
+        float cx, cy, cz;
+        playerPosition(hostages[i].carrier, &cx, &cy, &cz);
+        if (chaseWaypoint[i] >= 0)
+        {
+            float dx = waypoints[chaseWaypoint[i]].x - cx;
+            float dz = waypoints[chaseWaypoint[i]].z - cz;
+            if (dx * dx + dz * dz <= HOSTAGE_CHASE_KEEP_DISTANCE * HOSTAGE_CHASE_KEEP_DISTANCE)
+                continue; // The carrier is still near this waypoint
+        }
+        chaseWaypoint[i] = getNearestWaypoint(cx, cy, cz);
+    }
+}
+
+void HostageTerroristFaceCarrier(int playerIndex)
+{
+    Player *player = &AllPlayers[playerIndex];
+    if (player->PlayerModel == NULL)
+        return;
+
+    // Nearest carrier
+    float x, y, z;
+    playerPosition(playerIndex, &x, &y, &z);
+    int nearest = NO_PLAYER;
+    float best = 0;
+    for (int i = 0; i < hostageCount; i++)
+    {
+        if (hostages[i].state != HOSTAGE_CARRIED || hostages[i].carrier == NO_PLAYER ||
+            AllPlayers[hostages[i].carrier].PlayerModel == NULL)
+            continue;
+        float cx, cy, cz;
+        playerPosition(hostages[i].carrier, &cx, &cy, &cz);
+        float d = (cx - x) * (cx - x) + (cz - z) * (cz - z);
+        if (nearest == NO_PLAYER || d < best)
+        {
+            nearest = hostages[i].carrier;
+            best = d;
+        }
+    }
+    if (nearest == NO_PLAYER)
+        return;
+
+    // Same as checkAiShoot() (ai.c)
+    Player *carrier = &AllPlayers[nearest];
+    float dx = carrier->PlayerModel->x - player->PlayerModel->x;
+    float dz = carrier->PlayerModel->z - player->PlayerModel->z;
+    player->AngleDestination = atan2f(dx, dz) * 512.0 / (M_TWOPI) + 256.0;
+}
+
+int HostageTerroristTargetWaypoint(int playerIndex)
+{
+    if (!IsHostageGame() || roundState != PLAYING || AllPlayers[playerIndex].Team != TERRORISTS)
+        return -1;
+
+    for (int i = 0; i < hostageCount; i++)
+        if (chaserOf[i] == playerIndex && chaseWaypoint[i] >= 0)
+            return chaseWaypoint[i];
+
+    if (isAmbusher(playerIndex))
+        return rescueWaypoint;
+
+    return -1;
+}
+
+bool HostageBotApproachPosition(int playerIndex, Vector3 *position)
+{
+    Player *player = &AllPlayers[playerIndex];
+    if (IsHostageGame() && roundState == PLAYING && !player->IsDead)
+    {
+        for (int i = 0; i < hostageCount; i++)
+        {
+            if (hostageBots[i] == playerIndex && hostages[i].state == HOSTAGE_WAITING)
+            {
+                *position = hostages[i].position;
+                return true;
+            }
+        }
+    }
+    // Nothing to pick up anymore
+    player->searchForHostage = false;
+    return false;
+}
+
 bool HostageBotTryPickup(int playerIndex)
 {
     if (!IsHostageGame() || !applyRules || !canCarry(playerIndex))
@@ -499,6 +753,7 @@ bool HostageBotTryPickup(int playerIndex)
         return false;
 
     // Same as planting the bomb: the bot stops (ai.c doesn't move it)
+    player->searchForHostage = false;
     hostages[index].picker = playerIndex;
     player->isPlantingBomb = true;
     player->bombTimer = HOSTAGE_PICK_FRAMES;
@@ -567,6 +822,7 @@ void HostageSetFromNetwork(int hostageIndex, int state, int carrierId, float x, 
         return;
 
     Hostage *hostage = &hostages[hostageIndex];
+    int oldState = hostage->state;
     hostage->state = state;
     hostage->carrier = NO_PLAYER;
     hostage->picker = NO_PLAYER;
@@ -582,6 +838,12 @@ void HostageSetFromNetwork(int hostageIndex, int state, int carrierId, float x, 
         }
         if (hostage->carrier == NO_PLAYER)
             hostage->state = HOSTAGE_WAITING;
+        // Just picked up (not the same state sent again)
+        else if (oldState != HOSTAGE_CARRIED)
+        {
+            showHostagePickedText(hostage->carrier);
+            playPickupSound(hostage->carrier);
+        }
     }
     else if (state == HOSTAGE_WAITING)
     {

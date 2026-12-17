@@ -158,6 +158,7 @@ void BuyWeapon(int unused);
 void Jump();
 void changeServer(int up);
 void showPartyEventText(int event);
+void showHostagePickedText(int playerIndex);
 void showKillText(int killerIndex, int deadPlayerIndex);
 void showConnectedText(int connectedPlayerIndex);
 void showDisconnectedText(int disconnectedPlayerIndex);
