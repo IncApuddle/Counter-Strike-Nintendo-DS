@@ -31,6 +31,7 @@
 #include "ui.h"
 #include "localhost.h"
 #include "party.h"
+#include "wifiSettings.h"
 
 #include <dswifi9.h>
 #include <string.h>
@@ -143,11 +144,56 @@ static void sendLobbyToAll(void);
  * @brief Start the wifi library once (local and online modes)
  *
  */
+static bool wifiRadioOff = false;
+static int radioOffRepeatTimer = 0;
+
 bool startWifiLibrary(void)
 {
     if (!wifiStarted)
+    {
         wifiStarted = Wifi_InitDefault(INIT_ONLY);
+        wifiRadioOff = false;
+    }
+    else if (wifiRadioOff)
+    {
+        // Turned off by stopWifiRadio()
+        radioOffRepeatTimer = 0;
+        Wifi_EnableWifi();
+        wifiRadioOff = false;
+        for (int i = 0; i < 2; i++)
+            cothread_yield_irq(IRQ_VBLANK);
+    }
     return wifiStarted;
+}
+
+void stopWifiRadio(void)
+{
+    if (!wifiStarted || wifiRadioOff)
+        return;
+    // Cancel a connection in progress (Wifi_AutoConnect() keeps searching for
+    // an access point and turns the radio on again) and leave the access
+    // point. Without this, the library could still say "associated" when the
+    // radio is turned on again, and the next connection used a dead link.
+    Wifi_DisconnectAP();
+    Wifi_IdleMode();
+    Wifi_DisableWifi();
+    wifiRadioOff = true;
+    // After a failed search for an access point (Wifi_AutoConnect()), the
+    // library can turn the radio on again: ask again for a few seconds
+    // (wifiRadioOffUpdate())
+    radioOffRepeatTimer = 180;
+}
+
+void wifiRadioOffUpdate(void)
+{
+    if (!wifiRadioOff || radioOffRepeatTimer <= 0)
+        return;
+    radioOffRepeatTimer--;
+    if (radioOffRepeatTimer % 30 == 0)
+    {
+        Wifi_DisconnectAP();
+        Wifi_DisableWifi();
+    }
 }
 
 /**
@@ -157,15 +203,28 @@ bool startWifiLibrary(void)
  */
 bool connectToAccessPoint(void)
 {
-    if (!startWifiLibrary())
-        return false;
-
-    // Leave the local mode if it was used
+    // Leave the local mode if it was used (turns the radio off), then the
+    // radio is turned on
     if (localState != LOCAL_OFF)
         localLeave();
 
+    if (!startWifiLibrary())
+        return false;
+
     if (Wifi_AssocStatus() == ASSOCSTATUS_ASSOCIATED)
         return true;
+
+    // Access point chosen in the game (Settings > Network). Not found or
+    // can't connect: the access points of the console settings.
+    if (wifiHasSavedAccessPoint())
+    {
+        wifiConnectSavedStart();
+        enum WifiConnectState state;
+        while ((state = wifiConnectSavedStep()) == WIFI_CONNECT_SEARCHING || state == WIFI_CONNECT_CONNECTING)
+            cothread_yield_irq(IRQ_VBLANK);
+        if (state == WIFI_CONNECT_CONNECTED)
+            return true;
+    }
 
     Wifi_InternetMode();
     for (int i = 0; i < 60 && !Wifi_LibraryModeReady(); i++)
@@ -957,6 +1016,11 @@ void localJoinRoom(int roomIndex)
     localState = LOCAL_CONNECTING;
 }
 
+bool localIsActive(void)
+{
+    return localState != LOCAL_OFF;
+}
+
 /**
  * @brief Leave the local mode (room, scan or game)
  *
@@ -967,8 +1031,9 @@ void localLeave(void)
         return;
 
     // The clients are told that the host leaves, the host is told that the
-    // client leaves
-    Wifi_IdleMode();
+    // client leaves. The radio is turned off (local menus left), turned on
+    // again by startWifiLibrary().
+    stopWifiRadio();
     resetAll();
     localState = LOCAL_OFF;
     localIsHost = false;

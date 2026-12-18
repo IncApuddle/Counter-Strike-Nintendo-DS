@@ -13,6 +13,7 @@
 #include "player.h"
 #include "stats.h"
 #include "network.h"
+#include "wifiSettings.h"
 
 // File system
 #include <fat.h>
@@ -42,7 +43,7 @@ void Save()
         }
     }
 
-    char saveText[1024];
+    char saveText[2048];
     sprintf(saveText, "game_version %s\n", GAME_VERSION);
     sprintf(saveText + strlen(saveText), "player_name %s\n", localPlayer->name);
     sprintf(saveText + strlen(saveText), "player_ip %s\n", IpToGo);
@@ -72,6 +73,9 @@ void Save()
     sprintf(saveText + strlen(saveText), "total_played_minutes %d\n", totalPlayedMinutes);
     sprintf(saveText + strlen(saveText), "total_played_hours %d\n", totalPlayedHours);
     sprintf(saveText + strlen(saveText), "total_wins %d\n", totalWins);
+
+    // Network settings (access point chosen in the game)
+    wifiSettingsWriteSave(saveText, sizeof(saveText));
 
     if (savefile != NULL)
     {
@@ -244,6 +248,9 @@ void Load()
                 int tmptotalPlayedHours;
                 fscanf(savefile, "%d", &tmptotalPlayedHours);
                 totalPlayedHours = tmptotalPlayedHours;
+            }
+            else if (wifiSettingsReadSave(word, savefile)) // Network settings
+            {
             }
             else if (strcmp(word, "total_wins") == 0)
             {

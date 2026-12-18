@@ -15,9 +15,10 @@ enum keyboardActionEnum
     KEYBOARD_ACTION_CHANGE_NAME = 0,
     KEYBOARD_ACTION_ENTER_CODE = 1,
     KEYBOARD_ACTION_ENTER_IP = 2,
+    KEYBOARD_ACTION_WIFI_KEY = 3, // Key of an access point (Settings > Network)
 };
 
-extern char tempText[21];
+extern char tempText[65];
 extern int returnToMenuOnCancel;
 extern int returnToMenuOnSucces;
 extern bool isAzerty;

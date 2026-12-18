@@ -159,8 +159,28 @@ const char *const langStrings[][LANG_COUNT] = {
     {"%s: pick up the hostage", "%s: \030\034\230\213\224 \034a\177o\033\211\035\037a", "%s: Geisel nehmen", "%s : prendre l'otage", "%s: coger al reh\351n", "%s: prendi l'ostaggio"},
     {"Hostage has been rescued", "\005a\177o\033\211\035\037 c\212ac\353\211", "Geisel wurde gerettet", "L'otage a \351t\351 sauv\351", "Reh\351n rescatado", "Ostaggio salvato"},
     {"picked up a hostage", "\212o\032\211\230\177 \034a\177o\033\211\035\037a", "nahm eine Geisel", "a pris un otage", "recogi\363 a un reh\351n", "ha preso un ostaggio"},
+    {"General", "Oc\211o\030\211\223e", "Allgemein", "G\351n\351ral", "General", "Generale"},
+    {"Network", "Ce\213\224", "Netzwerk", "R\351seau", "Red", "Rete"},
+    {"Search", "\011o\035c\037", "Suchen", "Rechercher", "Buscar", "Cerca"},
+    {"Test", "\011po\030ep\037a", "Testen", "Tester", "Probar", "Prova"},
+    {"Delete", "\013\032a\177\035\213\224", "L\366schen", "Supprimer", "Borrar", "Elimina"},
+    {"Access point:", "To\217\037a \032oc\213y\212a:", "Zugangspunkt:", "Point d'acc\350s :", "Punto de acceso:", "Access point:"},
+    {"Console settings", "Hac\213po\036\037\035 \037o\211co\177\035", "Konsoleneinstellungen", "R\351glages console", "Ajustes de consola", "Impostazioni console"},
+    {"Not available during a game", "He\032oc\213y\212\211o \030o \030pe\210\230 \035\031p\223", "W\344hrend des Spiels nicht verf\374gbar", "Indisponible en partie", "No disponible en partida", "Non disponibile in partita"},
+    {"Access points", "To\217\037\035 \032oc\213y\212a", "Zugangspunkte", "Points d'acc\350s", "Puntos de acceso", "Access point"},
+    {"Not supported by the DS (WPA)", "He \212o\032\032ep\033\035\030ae\213c\230 DS (WPA)", "Von der DS nicht unterst\374tzt (WPA)", "Non pris en charge par la DS (WPA)", "No compatible con DS (WPA)", "Non supportato dal DS (WPA)"},
+    {"Enter the key", "B\030e\032\035\213e \037\177\227\217", "Schl\374ssel eingeben", "Entrez la cl\351", "Introduce la clave", "Inserisci la chiave"},
+    {"Invalid key length", "He\030ep\211a\230 \032\177\035\211a \037\177\227\217a", "Ung\374ltige Schl\374ssell\344nge", "Longueur de cl\351 invalide", "Longitud de clave no v\341lida", "Lunghezza chiave non valida"},
+    {"WEP: 5 or 13 characters or 10 or 26 hexadecimal digits", "WEP: 5 \035\177\035 13 c\035\210\030o\177o\030 \035\177\035 10 \035\177\035 26 \220ec\213\211a\032\216a\213ep\035\217\211\223x \216\035\215p", "WEP: 5 oder 13 Zeichen oder 10 oder 26 Hex-Ziffern", "WEP : 5 ou 13 caract\350res ou 10 ou 26 chiffres hexa", "WEP: 5 o 13 caracteres o 10 o 26 d\355gitos hex", "WEP: 5 o 13 caratteri o 10 o 26 cifre esadecimali"},
+    {"WPA: 8 to 63 characters", "WPA: o\213 8 \032o 63 c\035\210\030o\177o\030", "WPA: 8 bis 63 Zeichen", "WPA : 8 \340 63 caract\350res", "WPA: de 8 a 63 caracteres", "WPA: da 8 a 63 caratteri"},
+    {"Connection successful!", "\011o\032\037\177\227\217e\211\035e yc\212e\220\211o!", "Verbindung erfolgreich!", "Connexion r\351ussie !", "\241Conexi\363n correcta!", "Connessione riuscita!"},
+    {"Access point not found", "To\217\037a \032oc\213y\212a \211e \211a\036\032e\211a", "Zugangspunkt nicht gefunden", "Point d'acc\350s introuvable", "Punto de acceso no encontrado", "Access point non trovato"},
+    {"Can't connect (check the key)", "He\213 \212o\032\037\177\227\217e\211\035\230 (\212po\030ep\224\213e \037\177\227\217)", "Keine Verbindung (Schl\374ssel pr\374fen)", "Connexion impossible (v\351rifiez la cl\351)", "No se puede conectar (revisa la clave)", "Connessione fallita (controlla la chiave)"},
+    {"Can't connect (console settings)", "He\213 \212o\032\037\177\227\217e\211\035\230 (\211ac\213po\036\037\035 \037o\211co\177\035)", "Keine Verbindung (Konsoleneinstellungen)", "Connexion impossible (r\351glages console)", "No se puede conectar (ajustes de consola)", "Connessione fallita (impostazioni console)"},
+    {"Can't connect to the access point", "He\213 \212o\032\037\177\227\217e\211\035\230 \037 \213o\217\037e \032oc\213y\212a", "Keine Verbindung zum Zugangspunkt", "Connexion au point d'acc\350s impossible", "No se puede conectar al punto de acceso", "Connessione all'access point fallita"},
+    {"Language:", "\026\034\223\037:", "Sprache:", "Langue :", "Idioma:", "Lingua:"},
 };
 
-const int langStringCount = 155;
+const int langStringCount = 175;
 
 const char *const langNames[LANG_COUNT] = {"English", "Pycc\037\035\036", "Deutsch", "Fran\347ais", "Espa\361ol", "Italiano"};

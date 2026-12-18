@@ -7,6 +7,9 @@
 #include "main.h"
 #include "ui.h"
 #include "camera.h"
+#include "wifiSettings.h"
+#include <dswifi9.h>
+#include "localplay.h"
 #include "hostage.h"
 #include "lang.h"
 #include "movements.h"
@@ -359,6 +362,22 @@ void ChangeMenu(int menuId)
     else if (menuId == SETTINGS) // Settings menu
     {
         initSettingsMenu();
+    }
+    else if (menuId == GENERAL_SETTINGS) // Settings > General
+    {
+        initGeneralSettingsMenu();
+    }
+    else if (menuId == NETWORK_SETTINGS) // Settings > Network
+    {
+        initNetworkSettingsMenu();
+    }
+    else if (menuId == WIFI_SCAN) // Settings > Network > Search
+    {
+        initWifiScanMenu();
+    }
+    else if (menuId == WIFI_KEY) // Settings > Network > key
+    {
+        initWifiKeyMenu();
     }
     else if (menuId == QUIT) // Quit menu
     {
@@ -823,6 +842,9 @@ void updateKeyboardModeButton()
     }
 }
 
+// Error shown under the key of an access point (Settings > Network)
+static const char *wifiKeyMessage = "";
+
 /**
  * @brief Draw keyboard
  *
@@ -898,6 +920,30 @@ void drawKeyboardInput()
                      9, 12,   // Coordinates x(column), y(row)
                      NE_White, // Color
                      ChengedIP);
+    }
+    else if (currentMenu == WIFI_KEY) // Key of an access point
+    {
+        TextPrint(0, 9, 2, NE_White, "Enter the key");
+
+        // 2 lines of 30 characters (64 characters max)
+        char line[31];
+        snprintf(line, sizeof(line), "%.30s", tempText);
+        NE_TextPrint(0, 1, 10, NE_White, line);
+        if (strlen(tempText) > 30)
+        {
+            snprintf(line, sizeof(line), "%.30s", tempText + 30);
+            NE_TextPrint(0, 1, 11, NE_White, line);
+        }
+        if (strlen(tempText) > 60)
+            NE_TextPrint(0, 1, 12, NE_White, tempText + 60);
+
+        if (wifiSelectedSecurity() == AP_SECURITY_WEP)
+            printLongText(1, 31, 15, "WEP: 5 or 13 characters or 10 or 26 hexadecimal digits");
+        else
+            printLongText(1, 31, 15, "WPA: 8 to 63 characters");
+
+        if (wifiKeyMessage[0] != '\0')
+            printLongText(1, 31, 19, (char *)wifiKeyMessage);
     }
 }
 
@@ -1844,19 +1890,60 @@ void initSettingsMenu()
 
     setQuitButton(true);
 
+    // Settings: sub menus (the settings are saved when this menu is closed,
+    // see input.c)
+    AllButtons[0].xPos = 58;
+    AllButtons[0].yPos = 44;
+    AllButtons[0].xSize = 140;
+    AllButtons[0].ySize = 28;
+    AllButtons[0].OnClick = &initGeneralSettingsMenu;
+    AllButtons[0].xTextPos = 13;
+    AllButtons[0].yTextPos = 7;
+    AllButtons[0].text = "General";
+
+    AllButtons[1].xPos = 58;
+    AllButtons[1].yPos = 84;
+    AllButtons[1].xSize = 140;
+    AllButtons[1].ySize = 28;
+    AllButtons[1].OnClick = &initControlsSettingsMenu;
+    AllButtons[1].xTextPos = 12;
+    AllButtons[1].yTextPos = 12;
+    AllButtons[1].text = "Controls";
+
+    AllButtons[2].xPos = 58;
+    AllButtons[2].yPos = 124;
+    AllButtons[2].xSize = 140;
+    AllButtons[2].ySize = 28;
+    AllButtons[2].OnClick = &initNetworkSettingsMenu;
+    AllButtons[2].xTextPos = 13;
+    AllButtons[2].yTextPos = 17;
+    AllButtons[2].text = "Network";
+
+    SetButtonToShow(3);
+}
+
+/**
+ * @brief Init settings > general menu
+ *
+ */
+void initGeneralSettingsMenu()
+{
+    SetTwoScreenMode(true);
+
+    startChangeMenu(GENERAL_SETTINGS);
+
+    renderFunction = &drawGeneralSettingsMenu;
+
+    lastOpenedMenu = &initSettingsMenu;
+
+    setQuitButton(true);
+
     // Set rumble checkbox
     AllCheckBoxs[0].xPos = 50;
     AllCheckBoxs[0].yPos = 56;
     AllCheckBoxs[0].xSize = 20;
     AllCheckBoxs[0].ySize = 20;
     AllCheckBoxs[0].value = &useRumble;
-
-    // Set show ping checkbox
-    AllCheckBoxs[1].xPos = 175;
-    AllCheckBoxs[1].yPos = 56;
-    AllCheckBoxs[1].xSize = 20;
-    AllCheckBoxs[1].ySize = 20;
-    AllCheckBoxs[1].value = &showPing;
 
     // Set change name button
     AllButtons[0].xPos = 15;
@@ -1868,23 +1955,18 @@ void initSettingsMenu()
     AllButtons[0].yTextPos = 12;
     AllButtons[0].text = "Change name";
 
-    // Set change controls button
-    AllButtons[1].xPos = 140;
-    AllButtons[1].yPos = 88;
-    AllButtons[1].xSize = 100;
-    AllButtons[1].ySize = 24;
-    AllButtons[1].OnClick = &initControlsSettingsMenu;
-    AllButtons[1].xTextPos = 20;
-    AllButtons[1].yTextPos = 12;
-    AllButtons[1].text = "Controls";
+    // Unused (the indexes of the keyboard mode and language buttons are used
+    // by updateKeyboardModeButton() and updateLanguageButton())
+    AllButtons[1].isHidden = true;
 
+    // Keyboard mode button, at the height of the change name button
     AllButtons[2].xPos = 140;
-    AllButtons[2].yPos = 137;
+    AllButtons[2].yPos = 88;
     AllButtons[2].xSize = 100;
-    AllButtons[2].ySize = 23;
+    AllButtons[2].ySize = 24;
     AllButtons[2].OnClick = &changeKeyboardMode;
     AllButtons[2].xTextPos = 21;
-    AllButtons[2].yTextPos = 18;
+    AllButtons[2].yTextPos = 12;
     updateKeyboardModeButton();
 
     AllSliders[0].xPos = 20;
@@ -1895,18 +1977,311 @@ void initSettingsMenu()
     AllSliders[0].step = 0.1;
     AllSliders[0].value = &cursorTransparency;
 
-    // Language button (lang.h), under the keyboard mode button
+    // Language button (lang.h), under the keyboard mode button and its
+    // "Language:" title
     AllButtons[3].xPos = 140;
-    AllButtons[3].yPos = 166;
+    AllButtons[3].yPos = 130;
     AllButtons[3].xSize = 100;
-    AllButtons[3].ySize = 20;
+    AllButtons[3].ySize = 22;
     AllButtons[3].OnClick = &changeLanguage;
-    AllButtons[3].yTextPos = 21;
+    AllButtons[3].yTextPos = 17;
     updateLanguageButton();
 
     SetSliderToShow(1);
     SetButtonToShow(4);
-    SetCheckBoxToShow(2);
+    SetCheckBoxToShow(1);
+}
+
+/**
+ * @brief Init settings > network menu
+ *
+ * Access point used by the online mode, like the Nintendo WFC settings of the
+ * DS games (wifiSettings.h). Only out of a game (the wifi is used by the game).
+ */
+static bool networkSettingsAvailable(void)
+{
+    // Not in an online game, not in a local room (the wifi is used)
+    return Connection == UNSELECTED && !localIsActive();
+}
+
+static void onWifiSearch()
+{
+    initWifiScanMenu();
+}
+
+static void onWifiTest()
+{
+    wifiTestStart();
+    UpdateBottomScreenFrameCount += 8;
+}
+
+static void onWifiDelete()
+{
+    wifiClearSavedAccessPoint();
+    uiTimer = 8;
+    actionOfUiTimer = SAVE;
+    initNetworkSettingsMenu();
+}
+
+void initNetworkSettingsMenu()
+{
+    SetTwoScreenMode(true);
+
+    startChangeMenu(NETWORK_SETTINGS);
+
+    renderFunction = &drawNetworkSettingsMenu;
+
+    lastOpenedMenu = &initSettingsMenu;
+
+    setQuitButton(true);
+
+    // Set show ping checkbox (just under its text)
+    AllCheckBoxs[0].xPos = 50;
+    AllCheckBoxs[0].yPos = 38;
+    AllCheckBoxs[0].xSize = 20;
+    AllCheckBoxs[0].ySize = 20;
+    AllCheckBoxs[0].value = &showPing;
+    SetCheckBoxToShow(1);
+
+    if (!networkSettingsAvailable())
+        return;
+
+    // Search for an access point
+    AllButtons[0].xPos = 16;
+    AllButtons[0].yPos = 108;
+    AllButtons[0].xSize = 108;
+    AllButtons[0].ySize = 24;
+    AllButtons[0].OnClick = &onWifiSearch;
+    AllButtons[0].xTextPos = 5;
+    AllButtons[0].yTextPos = 15;
+    AllButtons[0].text = "Search";
+
+    // Test of the connection
+    AllButtons[1].xPos = 132;
+    AllButtons[1].yPos = 108;
+    AllButtons[1].xSize = 108;
+    AllButtons[1].ySize = 24;
+    AllButtons[1].OnClick = &onWifiTest;
+    AllButtons[1].xTextPos = 21;
+    AllButtons[1].yTextPos = 15;
+    AllButtons[1].text = "Test";
+
+    // Delete the access point (back to the console settings)
+    AllButtons[2].xPos = 74;
+    AllButtons[2].yPos = 138;
+    AllButtons[2].xSize = 108;
+    AllButtons[2].ySize = 22;
+    AllButtons[2].OnClick = &onWifiDelete;
+    AllButtons[2].xTextPos = 13;
+    AllButtons[2].yTextPos = 18;
+    AllButtons[2].text = "Delete";
+    AllButtons[2].isHidden = !wifiHasSavedAccessPoint();
+
+    SetButtonToShow(3);
+}
+
+// Access points list
+static char wifiButtonTexts[WIFI_LIST_PAGE_SIZE][32];
+static int wifiListPage = 0;
+static const char *wifiListMessage = "";
+
+static void leaveWifiScanMenu()
+{
+    wifiScanStop();
+    initNetworkSettingsMenu();
+}
+
+static void onWifiSelect(int index)
+{
+    index += wifiListPage * WIFI_LIST_PAGE_SIZE;
+    if (!wifiScanCompatible(index))
+    {
+        wifiListMessage = "Not supported by the DS (WPA)";
+        UpdateBottomScreenFrameCount += 8;
+        return;
+    }
+
+    if (wifiScanSelect(index))
+    {
+        // Key needed
+        wifiScanStop();
+        initWifiKeyMenu();
+    }
+    else
+    {
+        // Open network: saved, then tested
+        uiTimer = 8;
+        actionOfUiTimer = SAVE;
+        leaveWifiScanMenu();
+        wifiTestStart();
+    }
+}
+
+static void onWifiPage(int way)
+{
+    int pages = (wifiScanCount() + WIFI_LIST_PAGE_SIZE - 1) / WIFI_LIST_PAGE_SIZE;
+    if (pages < 1)
+        pages = 1;
+    wifiListPage = (wifiListPage + way + pages) % pages;
+    UpdateBottomScreenFrameCount += 8;
+}
+
+void initWifiScanMenu()
+{
+    SetTwoScreenMode(true);
+
+    startChangeMenu(WIFI_SCAN);
+
+    renderFunction = &drawWifiScanMenu;
+
+    lastOpenedMenu = &leaveWifiScanMenu;
+
+    setQuitButton(true);
+
+    wifiListPage = 0;
+    wifiListMessage = "";
+    wifiScanStart();
+
+    // Access points of the page (updated in drawWifiScanMenu())
+    for (int i = 0; i < WIFI_LIST_PAGE_SIZE; i++)
+    {
+        AllButtons[i].xPos = 16;
+        AllButtons[i].yPos = 24 + i * 26;
+        AllButtons[i].xSize = 224;
+        AllButtons[i].ySize = 22;
+        AllButtons[i].OnClick = &onWifiSelect;
+        AllButtons[i].parameter = i;
+        AllButtons[i].xTextPos = 3;
+        AllButtons[i].yTextPos = (24 + i * 26 + 8) / 8; // Text in the middle of the button
+        wifiButtonTexts[i][0] = '\0';
+        AllButtons[i].text = wifiButtonTexts[i];
+        AllButtons[i].isHidden = true;
+    }
+
+    // Pages
+    AllButtons[5].xPos = 16;
+    AllButtons[5].yPos = 156;
+    AllButtons[5].xSize = 40;
+    AllButtons[5].ySize = 20;
+    AllButtons[5].OnClick = &onWifiPage;
+    AllButtons[5].parameter = -1;
+    AllButtons[5].xTextPos = 3;
+    AllButtons[5].yTextPos = 20;
+    AllButtons[5].text = "<-";
+
+    AllButtons[6].xPos = 200;
+    AllButtons[6].yPos = 156;
+    AllButtons[6].xSize = 40;
+    AllButtons[6].ySize = 20;
+    AllButtons[6].OnClick = &onWifiPage;
+    AllButtons[6].parameter = 1;
+    AllButtons[6].xTextPos = 27;
+    AllButtons[6].yTextPos = 20;
+    AllButtons[6].text = "->";
+
+    SetButtonToShow(7);
+}
+
+void drawWifiScanMenu()
+{
+    TextPrint(0, 9, 1, NE_White, "Access points");
+
+    bool changed = wifiScanUpdate();
+    int count = wifiScanCount();
+    int pages = (count + WIFI_LIST_PAGE_SIZE - 1) / WIFI_LIST_PAGE_SIZE;
+    if (pages < 1)
+        pages = 1;
+    if (wifiListPage >= pages)
+        wifiListPage = pages - 1;
+
+    for (int i = 0; i < WIFI_LIST_PAGE_SIZE; i++)
+    {
+        int index = wifiListPage * WIFI_LIST_PAGE_SIZE + i;
+        bool visible = index < count;
+        if (visible)
+            wifiScanText(index, wifiButtonTexts[i], sizeof(wifiButtonTexts[i]));
+        if (AllButtons[i].isHidden == visible)
+        {
+            AllButtons[i].isHidden = !visible;
+            changed = true;
+        }
+    }
+    AllButtons[5].isHidden = pages <= 1;
+    AllButtons[6].isHidden = pages <= 1;
+    if (changed)
+        UpdateBottomScreenFrameCount += 8;
+
+    if (count == 0)
+    {
+        TextPrint(0, 2, 6, NE_White, "Searching...");
+    }
+    else if (pages > 1)
+    {
+        // Max 16 access points: pages 1 to 4 (the buffer fits any int)
+        char pageText[24];
+        snprintf(pageText, sizeof(pageText), "%d/%d", wifiListPage + 1, pages);
+        NE_TextPrint(0, 15, 20, NE_White, pageText);
+    }
+
+    if (wifiListMessage[0] != '\0')
+        printLongText(1, 31, 22, (char *)wifiListMessage);
+}
+
+static void onWifiKeyEntered(int menu)
+{
+    (void)menu;
+    if (!wifiSetSelectedKey(tempText))
+    {
+        // Typed again
+        wifiKeyMessage = "Invalid key length";
+        initWifiKeyMenu();
+        return;
+    }
+    wifiKeyMessage = "";
+    uiTimer = 8;
+    actionOfUiTimer = SAVE;
+    initNetworkSettingsMenu();
+    wifiTestStart();
+}
+
+static void onWifiKeyCancel(int menu)
+{
+    (void)menu;
+    wifiKeyMessage = "";
+    initNetworkSettingsMenu();
+}
+
+void initWifiKeyMenu()
+{
+    SetTwoScreenMode(false);
+
+    startChangeMenu(WIFI_KEY);
+    renderFunction = &drawChangeNameMenu; // Nothing on the bottom screen but the keyboard
+
+    setQuitButton(false);
+
+    isShowingKeyBoard = true;
+    returnToMenuOnCancel = NETWORK_SETTINGS;
+    returnToMenuOnSucces = NETWORK_SETTINGS;
+    keyboardAction = KEYBOARD_ACTION_WIFI_KEY;
+    onKeyboardCloseSucces = &onWifiKeyEntered;
+    onKeyboardCloseCancel = &onWifiKeyCancel;
+    // WEP: 5 or 13 characters, 10 or 26 hexadecimal digits. WPA (DSi mode):
+    // 8 to 63 characters.
+    if (wifiSelectedSecurity() == AP_SECURITY_WEP)
+    {
+        maxInputLength = 26;
+        minInputLength = 5;
+    }
+    else
+    {
+        maxInputLength = 63;
+        minInputLength = 8;
+    }
+    SetCanChangeCase(true);
+
+    isUpperCase = false;
+    tempText[0] = '\0';
 }
 
 /**
@@ -1948,8 +2323,8 @@ void initChangeNameMenu()
     setQuitButton(true);
 
     isShowingKeyBoard = true;
-    returnToMenuOnCancel = SETTINGS;
-    returnToMenuOnSucces = SETTINGS;
+    returnToMenuOnCancel = GENERAL_SETTINGS;
+    returnToMenuOnSucces = GENERAL_SETTINGS;
     keyboardAction = KEYBOARD_ACTION_CHANGE_NAME;
     onKeyboardCloseSucces = &ChangeMenu;
     onKeyboardCloseCancel = &ChangeMenu;
@@ -3185,19 +3560,72 @@ void drawSettingsMenu()
                  12, 1,    // Coordinates x(column), y(row)
                  NE_White, // Color
                  "Settings");
+}
+
+/**
+ * @brief Draw settings > general menu
+ *
+ */
+void drawGeneralSettingsMenu()
+{
+    TextPrint(0,        // Font slot
+                 12, 1,    // Coordinates x(column), y(row)
+                 NE_White, // Color
+                 "General");
 
     TextPrint(0,        // Font slot
-                 18, 16,   // Coordinates x(column), y(row)
+                 18, 10,   // Coordinates x(column), y(row)
                  NE_White, // Color
                  "Keyboard mode");
 
+    TextPrint(0, 18, 15, NE_White, "Language:");
+
     printLongText(1, 16, 3, "Use Rumble Pack (cause crash on 3DS)");
-    printLongText(17, 31, 4, "Show Ping");
-    // printLongText(23, 31, 4, "Anim. Model");
 
     char gamePadSensitivityText[40];
     snprintf(gamePadSensitivityText, sizeof(gamePadSensitivityText), TR("Crosshair transparency: %d%%"), (int)(*AllSliders[0].value * 100));
     printLongText(1, 16, 15, gamePadSensitivityText);
+}
+
+/**
+ * @brief Draw settings > network menu
+ *
+ */
+void drawNetworkSettingsMenu()
+{
+    TextPrint(0,        // Font slot
+                 12, 1,    // Coordinates x(column), y(row)
+                 NE_White, // Color
+                 "Network");
+
+    printLongText(1, 16, 3, "Show Ping");
+
+    if (!networkSettingsAvailable())
+    {
+        printLongText(1, 31, 12, "Not available during a game");
+        return;
+    }
+
+    // Access point used by the online mode
+    TextPrint(0, 1, 10, NE_White, "Access point:");
+    if (wifiHasSavedAccessPoint())
+    {
+        char ssid[WIFI_SSID_MAX + 1];
+        snprintf(ssid, sizeof(ssid), "%.30s", wifiSavedSsid);
+        NE_TextPrint(0, 1, 11, NE_White, ssid);
+    }
+    else
+    {
+        TextPrint(0, 1, 11, NE_White, "Console settings");
+    }
+
+    // Result of the test
+    const char *testText = wifiTestText();
+    if (testText[0] != '\0')
+        printLongText(1, 31, 21, (char *)testText);
+    const char *testDetail = wifiTestDetail();
+    if (testDetail[0] != '\0')
+        NE_TextPrint(0, 1, 23, NE_White, testDetail);
 }
 
 /**

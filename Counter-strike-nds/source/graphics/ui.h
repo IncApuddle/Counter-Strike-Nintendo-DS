@@ -86,6 +86,10 @@ enum UiMenu
     VOTE_MODE = 24,
     LOCAL_ROOMS = 25,      // Local multiplayer (NiFi): create or join a room
     LOCAL_LOBBY_MENU = 26, // Local multiplayer (NiFi): players in the room
+    GENERAL_SETTINGS = 27, // Settings > General
+    NETWORK_SETTINGS = 28, // Settings > Network
+    WIFI_SCAN = 29,        // Settings > Network > Search (access points)
+    WIFI_KEY = 30,         // Settings > Network > key of the access point
 };
 
 enum shopCategory
@@ -178,6 +182,10 @@ void initGameMenu();
 void initScoreMenu();
 void initShopCategoriesMenu();
 void initSettingsMenu();
+void initGeneralSettingsMenu();
+void initNetworkSettingsMenu();
+void initWifiScanMenu();
+void initWifiKeyMenu();
 void updateLanguageButton();
 void changeLanguage();
 void initChangeNameMenu();
@@ -217,6 +225,9 @@ void drawGameFinishedMenu();
 void drawScoreMenu();
 void drawShopCategoriesMenu();
 void drawSettingsMenu();
+void drawGeneralSettingsMenu();
+void drawNetworkSettingsMenu();
+void drawWifiScanMenu();
 void drawQuitMenu();
 void drawShopMenu();
 void drawControllerMenu();

@@ -36,6 +36,7 @@
 #include "camera.h"
 #include "droppedGuns.h"
 #include "localplay.h"
+#include "wifiSettings.h"
 #include "localhost.h"
 
 //
@@ -637,7 +638,9 @@ void checkStartGameLoop()
 		{
 			if (GetCurrentMenu() != ONLINE_ERROR)
 			{
+				// Reconnection cancelled: turn the radio off
 				reconnectPending = false;
+				stopWifiRadio();
 			}
 			else if (--reconnectDelay <= 0)
 			{
@@ -1723,6 +1726,8 @@ void UpdateEngineNotInGame()
 
 	// Local multiplayer (NiFi) packets
 	localUpdate();
+	// Test of the connection (Settings > Network)
+	wifiSettingsUpdate();
 
 	ScanForInput();
 

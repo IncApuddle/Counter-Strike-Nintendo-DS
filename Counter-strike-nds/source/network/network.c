@@ -121,7 +121,12 @@ static char pendingSend[2048];
 static int pendingSendLength = 0;
 
 // Seconds without data from the server before disconnecting
-#define NETWORK_TIMEOUT_SECONDS 7
+// Seconds without data from the server before leaving. 7 before: a server in
+// an emulator (Winlator on Android) can stop for a few seconds, the game left.
+#define NETWORK_TIMEOUT_SECONDS 15
+// Seconds without datagram from the server before using TCP for the
+// positions (the server sends one every second, see PositionTicker.cs)
+#define UDP_RECEIVE_TIMEOUT_SECONDS 5
 
 static time_t lastDataTime = 0;
 
@@ -137,6 +142,7 @@ static struct sockaddr_in udpServerAddress;
 static int udpSendSequence = 0;
 static int udpLastReceivedSequence = 0;
 static int udpFramesSinceSend = 0;
+static time_t udpLastServerDatagram = 0; // Last datagram received from the server
 
 // Send a datagram: "{T;token;sequence}" + packets ("" = keep alive)
 static void udpSendDatagram(const char *packets)
@@ -223,11 +229,14 @@ static void udpReceive(void)
             break;
         buffer[length] = '\0';
 
-        // Only datagrams of the server
-        if (from.sin_addr.s_addr != udpServerAddress.sin_addr.s_addr)
+        // Only datagrams of the server. A server with several networks (a
+        // phone: wifi and hotspot) can send them from another address: the
+        // port of the server is enough.
+        if (from.sin_addr.s_addr != udpServerAddress.sin_addr.s_addr && from.sin_port != udpServerAddress.sin_port)
             continue;
         if (strncmp(buffer, "{S;", 3) != 0)
             continue;
+        udpLastServerDatagram = time(NULL);
 
         // Old datagram (arrived after a newer one): ignore it
         int sequence = atoi(buffer + 3);
@@ -273,6 +282,8 @@ void initNetwork(int option)
     if (!connectToAccessPoint())
     {
         netLog("Can't connect to the access point");
+        // Don't keep the radio on (it uses the battery)
+        stopWifiRadio();
         Connection = UNSELECTED;
         initMainMenu();
     }
@@ -358,6 +369,7 @@ void connectToServer(char *url, bool LocalMode, int my_socket, enum JoinType opt
     {
         netLog("Can't find the server address");
         closesocket(my_socket);
+        stopWifiRadio();
         Connection = UNSELECTED;
         initMainMenu();
         return;
@@ -672,6 +684,7 @@ void treatData()
         else if (strcmp(arr[REQUEST_NAME_INDEX], "UDPOK") == 0) // The server receives our datagrams
         {
             udpConfirmed = true;
+            udpLastServerDatagram = time(NULL);
             netLog("UDP confirmed, positions use UDP");
         }
         else if (strcmp(arr[REQUEST_NAME_INDEX], "PING") == 0) // Get ping request from server
@@ -1599,6 +1612,11 @@ void ReadServerData()
     shutdown(my_socket, 0); // good practice to shutdown the socket.
     closesocket(my_socket);
     udpClose();
+    // Disconnect from the access point and turn the radio off: the game
+    // doesn't use the connection anymore. Kept on for the reconnection after
+    // a map change (turned off in main.c if the player cancels it).
+    if (!autoReconnect)
+        stopWifiRadio();
     Connection = UNSELECTED;
     if (autoReconnect)
     {
@@ -1925,6 +1943,17 @@ void sendDataToServer()
         udpFramesSinceSend++;
         if (udpFramesSinceSend >= (udpConfirmed ? 60 : 30))
             udpSendDatagram("");
+
+        // The server receives our datagrams, but its datagrams don't arrive
+        // (server in an emulator, network...): the positions of the others
+        // were never received (players still on the screen). UDP is closed:
+        // the server sends the positions over TCP again when it doesn't
+        // receive our datagrams anymore (5 seconds).
+        if (udpConfirmed && time(NULL) - udpLastServerDatagram >= UDP_RECEIVE_TIMEOUT_SECONDS)
+        {
+            netLog("No UDP datagram from the server for %d seconds, positions use TCP", UDP_RECEIVE_TIMEOUT_SECONDS);
+            udpClose();
+        }
     }
 }
 

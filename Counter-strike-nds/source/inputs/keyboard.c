@@ -19,7 +19,8 @@ Key allKeys[KEY_COUNT];
 OtherKey allOtherKeys[OTHER_KEY_COUNT];
 
 // Temporary char array
-char tempText[21];
+// 64 characters: key of an access point (Settings > Network)
+char tempText[65];
 
 // Is the keyboard in upper case
 bool isUpperCase = false;

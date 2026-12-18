@@ -79,13 +79,20 @@ extern LocalRoomInfo localRooms[LOCAL_MAX_ROOMS];
 extern int localRoomCount;
 extern LocalLobbyPlayer localLobbyPlayers[LOCAL_MAX_PLAYERS];
 
+// Starts the library, or turns the radio on again (stopWifiRadio())
 bool startWifiLibrary(void);
+// Turns the radio off (not used anymore: local menus or network settings left)
+void stopWifiRadio(void);
+// Call every frame in the menus (makes sure that the radio stays off)
+void wifiRadioOffUpdate(void);
 bool connectToAccessPoint(void);
 
 void localCreateRoom(void);
 void localStartScan(void);
 void localJoinRoom(int roomIndex);
 void localLeave(void);
+// In a local room or looking for rooms
+bool localIsActive(void);
 void localReturnToLobby(void);
 void localGiveLoadingTime(void);
 void localUpdate(void);
