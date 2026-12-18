@@ -153,3 +153,24 @@ Picking up...,Поднимаю...,Aufheben...,Ramassage...,Recogiendo...,Raccolt
 Carrying a hostage,Несёте заложника,Geisel getragen,Otage porté,Llevas un rehén,Porti un ostaggio
 %s: pick up the hostage,%s: взять заложника,%s: Geisel nehmen,%s : prendre l'otage,%s: coger al rehén,%s: prendi l'ostaggio
 Hostage has been rescued,Заложник спасён,Geisel wurde gerettet,L'otage a été sauvé,Rehén rescatado,Ostaggio salvato
+picked up a hostage,поднял заложника,nahm eine Geisel,a pris un otage,recogió a un rehén,ha preso un ostaggio
+General,Основные,Allgemein,Général,General,Generale
+Network,Сеть,Netzwerk,Réseau,Red,Rete
+Search,Поиск,Suchen,Rechercher,Buscar,Cerca
+Test,Проверка,Testen,Tester,Probar,Prova
+Delete,Удалить,Löschen,Supprimer,Borrar,Elimina
+Access point:,Точка доступа:,Zugangspunkt:,Point d'accès :,Punto de acceso:,Access point:
+Console settings,Настройки консоли,Konsoleneinstellungen,Réglages console,Ajustes de consola,Impostazioni console
+Not available during a game,Недоступно во время игры,Während des Spiels nicht verfügbar,Indisponible en partie,No disponible en partida,Non disponibile in partita
+Access points,Точки доступа,Zugangspunkte,Points d'accès,Puntos de acceso,Access point
+Not supported by the DS (WPA),Не поддерживается DS (WPA),Von der DS nicht unterstützt (WPA),Non pris en charge par la DS (WPA),No compatible con DS (WPA),Non supportato dal DS (WPA)
+Enter the key,Введите ключ,Schlüssel eingeben,Entrez la clé,Introduce la clave,Inserisci la chiave
+Invalid key length,Неверная длина ключа,Ungültige Schlüssellänge,Longueur de clé invalide,Longitud de clave no válida,Lunghezza chiave non valida
+WEP: 5 or 13 characters or 10 or 26 hexadecimal digits,WEP: 5 или 13 символов или 10 или 26 шестнадцатеричных цифр,WEP: 5 oder 13 Zeichen oder 10 oder 26 Hex-Ziffern,WEP : 5 ou 13 caractères ou 10 ou 26 chiffres hexa,WEP: 5 o 13 caracteres o 10 o 26 dígitos hex,WEP: 5 o 13 caratteri o 10 o 26 cifre esadecimali
+WPA: 8 to 63 characters,WPA: от 8 до 63 символов,WPA: 8 bis 63 Zeichen,WPA : 8 à 63 caractères,WPA: de 8 a 63 caracteres,WPA: da 8 a 63 caratteri
+Connection successful!,Подключение успешно!,Verbindung erfolgreich!,Connexion réussie !,¡Conexión correcta!,Connessione riuscita!
+Access point not found,Точка доступа не найдена,Zugangspunkt nicht gefunden,Point d'accès introuvable,Punto de acceso no encontrado,Access point non trovato
+Can't connect (check the key),Нет подключения (проверьте ключ),Keine Verbindung (Schlüssel prüfen),Connexion impossible (vérifiez la clé),No se puede conectar (revisa la clave),Connessione fallita (controlla la chiave)
+Can't connect (console settings),Нет подключения (настройки консоли),Keine Verbindung (Konsoleneinstellungen),Connexion impossible (réglages console),No se puede conectar (ajustes de consola),Connessione fallita (impostazioni console)
+Can't connect to the access point,Нет подключения к точке доступа,Keine Verbindung zum Zugangspunkt,Connexion au point d'accès impossible,No se puede conectar al punto de acceso,Connessione all'access point fallita
+Language:,Язык:,Sprache:,Langue :,Idioma:,Lingua:
