@@ -36,9 +36,8 @@ Also it works on **Android**.<br/>
 ## Network Setup
 - Create a Wi-Fi network without a password or with WEP security. You can use your Android phone, a compatible router, or a Linux/MacOS computer with Wi-Fi adapter to do a hotspot
 ### On DS
-1. Start a game that **supports online multiplayer** like **Mario Kart DS**
-2. Open the **Wi-Fi setup** and select an available Wi-Fi slot
-3. Search for an access point and add your Wi-Fi
+1. In the game open **settings** and open network section.
+2. In network section select an available Wi-Fi point.
 
 ### On DSi
 1. Open **System Settings**
@@ -73,6 +72,6 @@ Note : To avoid coding collisions, path finding..., there is a Godot and Unity p
 - [x] Add fall damage
 - [x] Death animation?
 - [x] Languege system
-- [ ] Add network setup menu.
-- [ ] Rearrange Setting menu. (Add General, Controls, Network Sub menus)
+- [x] Add network setup menu.
+- [x] Rearrange Setting menu. (Add General, Controls, Network Sub menus)
 - [ ] Add Office map and hostage rescue mode
